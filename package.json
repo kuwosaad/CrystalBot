@@ -1,6 +1,7 @@
 {
   "name": "bb-plugin-running-threads-plus",
   "version": "0.6.4",
+  "license": "Apache-2.0",
   "type": "module",
   "keywords": [
     "bb-plugin",

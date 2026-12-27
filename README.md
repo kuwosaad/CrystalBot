@@ -68,3 +68,9 @@ Packaging with `npm pack` runs a privacy scan and requires Python 3. Set `CRYSTA
 ## Workflow recipes
 
 Use `execution-loop` to draft and verify an answer, `self-improvement-loop` to learn from completed work, or `unblocking-loop` to decide whether a stalled task needs action. See the [commands and required roles](skills/crystalbot-team/SKILL.md#workflow-recipes).
+
+## License
+
+CrystalBot’s code and documentation are licensed under the [Apache License 2.0](LICENSE).
+
+Third-party artwork shown in the screenshots, including wallpapers and avatar portraits, is excluded from this license. Rights remain with the respective owners.
