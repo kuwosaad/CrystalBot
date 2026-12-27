@@ -14,7 +14,7 @@ CrystalBot is a plugin for [BB](https://getbb.app/) that puts your agents and th
 
 Researcher looks for cafés, Designer maps the walk, and Writer drafts the guide. Each agent works independently in its own thread. You can leave them to it or open the sidebar and jump straight into a conversation.
 
-[![Researcher’s café search and earlier bookshop thread in the glass sidebar at sunset](screenshots/threads.jpg)](screenshots/threads.jpg)
+[![Researcher’s café and bookshop threads in the glass sidebar over a snowy evening](screenshots/reading.jpg)](screenshots/reading.jpg)
 
 ## Check in when you like
 
@@ -28,7 +28,7 @@ An amber dot means a bot needs you. A blue dot means a result is ready to read.
 
 The whole morning fits in one reply, from the first espresso to a long lunch with a book. The route includes a covered shortcut in case the rain picks up.
 
-[![Chief’s finished Kyoto guide and walking route over sunlight on the water](screenshots/sunlight.jpg)](screenshots/sunlight.jpg)
+[![Chief’s Kyoto guide and both walking routes against a rain-streaked window](screenshots/window-guide.jpg)](screenshots/window-guide.jpg)
 
 ## Make it yours
 
@@ -40,7 +40,7 @@ Choose a shape, eye color, and expression in **Advanced**, or open **Change avat
 
 [Explore the gallery](screenshots/README.md) · [Bot shapes](screenshots/shapes.jpg) · [Glass settings](screenshots/blue.jpg)
 
-*Captured in BB with a scripted example team. The wallpapers, portraits, and AppleGothic font are personal touches you can add separately.*
+*Captured in BB with a scripted example team. The snow and rainy window scenes preview the upcoming clear glass update. The wallpapers, portraits, and AppleGothic font are personal touches you can add separately.*
 
 ## Install CrystalBot
 
