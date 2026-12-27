@@ -9,7 +9,6 @@ const phoneLids = new Map([
   ["neutral", "M 0.00 -5.20 C 2.04 -5.20 3.70 -2.87 3.70 0.00 C 3.70 2.87 2.04 5.20 0.00 5.20 C -2.04 5.20 -3.70 2.87 -3.70 0.00 C -3.70 -2.87 -2.04 -5.20 0.00 -5.20 Z"],
   ["sleepy", "M 0.00 -0.38 C 2.33 -0.38 3.38 0.22 3.38 1.35 C 3.38 3.00 2.03 4.13 0.00 4.13 C -2.03 4.13 -3.38 3.00 -3.38 1.35 C -3.38 0.22 -2.33 -0.38 0.00 -0.38 Z"],
   ["nap", "M 0.00 1.42 C 2.03 1.42 3.38 0.38 3.53 0.83 C 3.60 1.50 2.10 2.63 0.00 2.63 C -2.10 2.63 -3.60 1.50 -3.53 0.83 C -3.38 0.38 -2.03 1.42 0.00 1.42 Z"],
-  ["focused", "M 0.00 -2.35 C 2.15 -2.35 3.90 -1.23 3.90 0.15 C 3.90 1.53 2.15 2.65 0.00 2.65 C -2.15 2.65 -3.90 1.53 -3.90 0.15 C -3.90 -1.23 -2.15 -2.35 0.00 -2.35 Z"],
   ["wide", "M 0.00 -6.10 C 2.35 -6.10 4.25 -3.41 4.25 -0.10 C 4.25 3.21 2.35 5.90 0.00 5.90 C -2.35 5.90 -4.25 3.21 -4.25 -0.10 C -4.25 -3.41 -2.35 -6.10 0.00 -6.10 Z"],
   ["happy", "M 0.00 -3.68 C 2.63 -3.68 3.97 -0.83 3.82 1.13 C 3.68 2.17 2.10 0.08 0.00 -0.68 C -2.10 0.08 -3.68 2.17 -3.82 1.13 C -3.97 -0.83 -2.63 -3.68 0.00 -3.68 Z"],
 ])
@@ -889,7 +888,7 @@ export function mountFocus({ signal }: { signal: AbortSignal }) {
             }
           })
           if (mobile.matches && avatar?.dataset.avatarMotion === "full") {
-            const lid = phoneLids.get(expression ?? "")
+            const lid = phoneLids.get(expression === "focused" ? "neutral" : expression ?? "")
             for (const eye of Array.from(copy.querySelectorAll("[data-avatar-eye]"))) {
               if (lid) eye.setAttribute("d", lid)
               const group = eye.parentElement

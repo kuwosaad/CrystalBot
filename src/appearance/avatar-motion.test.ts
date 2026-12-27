@@ -2,6 +2,7 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { createElement } from "react";
 import { afterEach, expect, it, vi } from "vitest";
+import { mountFocus } from "../../plugins/focus-layout/focus";
 import { AddBotSheet } from "../bots/add-bot-app";
 import { BotLookSection } from "../bots/bot-look-app";
 import { botLookSchema } from "../bots/bot-look";
@@ -35,6 +36,7 @@ function eyePaths(root: ParentNode) {
 afterEach(() => {
   cleanup();
   mutate.mockReset();
+  vi.unstubAllGlobals();
 });
 
 it.each(["full", "reduced", "off"] as const)("opens working and saved focused eyes with motion %s", (motion) => {
@@ -61,6 +63,37 @@ it("animates the working gaze and settles on open eyes after an idle pose", asyn
     expect(eyePaths(container)).toEqual([openEyePath, openEyePath]);
     expect(gaze?.style.transform).toMatch(/^translate3d/);
   }, { timeout: 2000 });
+});
+
+it("copies open eyes and the working indicator into the phone Focus dock", () => {
+  vi.stubGlobal("matchMedia", (query: string) => ({
+    matches: query === "(max-width:767px)",
+    addEventListener: vi.fn(),
+  }));
+  const { container } = render(createElement("main", { "data-app-shell": "" },
+    createElement("aside", { "data-sidebar": "panel", "data-state": "closed" },
+      createElement("div", { "data-sidebar": "content" },
+        createElement("div", { "data-classic-sidebar": "" },
+          createElement("div", { "data-agent": "Editor" },
+            createElement(BotAvatarView, { name: "Editor", dot: idle, motion: "full", eyes: "focused" })),
+          createElement("div", { "data-agent": "Builder" },
+            createElement(BotAvatarView, { name: "Builder", dot: running, motion: "full" }),
+            createElement("span", { "data-dot": "running" })))))));
+  const controller = new AbortController();
+  const unmount = mountFocus({ signal: controller.signal });
+  try {
+    const dock = document.getElementById("focus-layout")!;
+    const saved = dock.querySelector('[data-bot="Editor"]')!;
+    const working = dock.querySelector('[data-bot="Builder"]')!;
+    expect(eyePaths(container.querySelector('[data-agent="Editor"]')!)).toEqual([openEyePath, openEyePath]);
+    expect(eyePaths(saved)).toEqual([openEyePath, openEyePath]);
+    expect(eyePaths(working)).toEqual([openEyePath, openEyePath]);
+    expect(saved.querySelectorAll("[data-fl-blink]")).toHaveLength(2);
+    expect(working.querySelector(".fl-face-ring .fl-ring")).toBeTruthy();
+  } finally {
+    controller.abort();
+    unmount();
+  }
 });
 
 it("previews activity and shows a saved focused value as the single Idle choice", async () => {
