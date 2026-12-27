@@ -3,7 +3,8 @@ import { randomUUID } from "node:crypto";
 import { MAX_SAVED_TEAMS, sameMembers, savedTeamsContract, storedTeams, type SavedTeam } from "./saved-teams-contract";
 import { roleIdentity, type RoleRecord } from "../team/team";
 
-const key = "saved-mention-teams:v1";
+const key =
+  "saved-mention-teams:v1";
 const conflict = "This team changed. Close the editor and try again.";
 
 function available(members: SavedTeam["members"], roles: RoleRecord[]) {

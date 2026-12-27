@@ -17,7 +17,8 @@ async function pendingRequest(threadId: string, text: string) {
   if (!crypto.subtle) return;
   const bytes = new TextEncoder().encode(threadId + "\n" + text);
   const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", bytes));
-  const key = "running-threads-plus:ask-chief:" + btoa(String.fromCharCode(...digest));
+  const key =
+    "running-threads-plus:ask-chief:" + btoa(String.fromCharCode(...digest));
   let requestId: string;
   try {
     requestId = sessionStorage.getItem(key) ?? crypto.randomUUID();

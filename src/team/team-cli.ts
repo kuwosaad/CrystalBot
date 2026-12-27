@@ -735,7 +735,8 @@ export function registerTeamCli(bb: BbPluginApi, deps: TeamCliDeps) {
               if (!ctx.threadId) throw new PluginCliError("Run `bb team spawn --checks-json` from the owning thread.", { code: "missing_caller" });
               const checks = parseJsonStringArray(options["checks-json"], "--checks-json");
               const deadline = parseDeadline(options.deadline);
-              const requestKey = options.request?.trim() || `spawn:${ctx.threadId}:${startedAt}`;
+              const requestKey =
+                options.request?.trim() || `spawn:${ctx.threadId}:${startedAt}`;
               const kind = options.job ?? "plain";
               const slipInput: OpenSlip = {
                 requestKey,
@@ -1272,7 +1273,8 @@ export function registerTeamCli(bb: BbPluginApi, deps: TeamCliDeps) {
               if (!ctx.threadId) throw new PluginCliError("Run `bb team loop start --kind code` from the owning thread.", { code: "missing_caller" });
               const role = options.role?.[0]?.trim();
               if (!role || role.includes("=")) throw new PluginCliError("Pass --role <BotName> for --kind code.", { code: "invalid_role" });
-              const requestKey = options.request?.trim() || `loop:${ctx.threadId}:${Date.now()}`;
+              const requestKey =
+                options.request?.trim() || `loop:${ctx.threadId}:${Date.now()}`;
               const parsedTarget = jobTarget.safeParse({
                 provider: options["verify-provider"], bot: options["verify-bot"], targetThreadId: options["verify-thread"],
                 hostId: options["verify-host"], pluginId: options["verify-plugin"], installPath: options["verify-install"],

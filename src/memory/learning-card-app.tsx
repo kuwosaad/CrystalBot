@@ -129,5 +129,6 @@ function ThreadLearningCard({ threadId }: { threadId: string }) {
 
 export function LearningCardBanner() {
   const { scope } = useComposer();
-  return scope.kind === "thread" ? <ThreadLearningCard key={scope.threadId} threadId={scope.threadId} /> : null;
+  return scope.kind === "thread" ? <ThreadLearningCard key={
+    scope.threadId} threadId={scope.threadId} /> : null;
 }

@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from "react";
 import { RECENT_WINDOW_MS } from "../chat/thread-groups";
 import { storageGet, storageSet } from "../interface/ui-shared";
 
-const STORAGE_KEY = "bb-plugin-running-threads:recent-visits:v1";
+const STORAGE_KEY =
+  "bb-plugin-running-threads:recent-visits:v1";
 
 function isFresh(at: unknown, now: number): at is number {
   return typeof at === "number" && Number.isFinite(at) && at <= now && now - at < RECENT_WINDOW_MS;

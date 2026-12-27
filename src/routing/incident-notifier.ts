@@ -129,7 +129,8 @@ export function registerIncidentNotifier(bb: BbPluginApi, deps: {
   }
   async function add(item: Omit<Queued, "key" | "at">) {
     const queue = await readQueue();
-    const key = `${item.kind}:${item.subject}`;
+    const key =
+      `${item.kind}:${item.subject}`;
     const old = queue[key];
     queue[key] = old
       ? { ...old, threads: [...new Set([...old.threads, ...item.threads])].slice(0, 200), refs: { ...old.refs, ...item.refs } }
@@ -500,7 +501,8 @@ export function registerIncidentNotifier(bb: BbPluginApi, deps: {
       if (id === chief) {
         if (!await currentLimit(id, item, chief)) continue;
         // A limited Chief cannot process its own alert. Save one quiet decision without starting a turn.
-        const cardKey = `rate-limit-chief:${item.requestId}`;
+        const cardKey =
+          `rate-limit-chief:${item.requestId}`;
         card({ threadId: chief, key: cardKey, ...chiefRateLimitPrompt });
         await kv.set(key, { ...item, batch: cardKey });
         continue;
@@ -517,7 +519,8 @@ export function registerIncidentNotifier(bb: BbPluginApi, deps: {
 
   // ---- sending ------------------------------------------------------------------
   function uncertain(batch: string, chief: string) {
-    card({ threadId: chief, key: `incident-delivery:${batch}`, question: "BB could not confirm delivery of an automatic helper alert. Check this chat and current helper status before sending another notice or changing any harness.", choices: ["Check current status", "Leave it for now"] });
+    card({ threadId: chief, key:
+      `incident-delivery:${batch}`, question: "BB could not confirm delivery of an automatic helper alert. Check this chat and current helper status before sending another notice or changing any harness.", choices: ["Check current status", "Leave it for now"] });
   }
   let legacyRecovered = false;
   /** A crash after a send was accepted can't be told apart from a lost reply: never send that digest again. */
@@ -599,7 +602,8 @@ export function registerIncidentNotifier(bb: BbPluginApi, deps: {
       // Held alerts stay queued and visible to the user on one card. No model turn is used.
       const count = live.length;
       const why = chiefLimited && !chiefLimited.resolved ? "Chief is rate-limited" : `Chief already had ${limit} automatic alerts in the last hour`;
-      card({ threadId: chief, key: `incident-held:${chiefLimited && !chiefLimited.resolved ? chiefLimited.requestId : sent[0]}`, question: `${count} helper alert${count === 1 ? " is" : "s are"} waiting because ${why}. They go to Chief as one message when it frees up.`, choices: ["Check status now", "Leave them queued"] });
+      card({ threadId: chief, key:
+        `incident-held:${chiefLimited && !chiefLimited.resolved ? chiefLimited.requestId : sent[0]}`, question: `${count} helper alert${count === 1 ? " is" : "s are"} waiting because ${why}. They go to Chief as one message when it frees up.`, choices: ["Check status now", "Leave them queued"] });
       return "held";
     }
     live.sort((a, b) => RANK[a.item.kind] - RANK[b.item.kind] || a.item.at - b.item.at);

@@ -18,8 +18,10 @@ import type { Placement } from "../team/team-lineage";
 
 export const PEEK_PATH = "agent";
 export const CHIEF_PAGE = "Chief";
-const FROM_KEY = "running-threads-plus:peek-from";
-const PANEL_KEY = `${FROM_KEY}:panel`;
+const FROM_KEY =
+  "running-threads-plus:peek-from";
+const PANEL_KEY =
+  `${FROM_KEY}:panel`;
 
 // Browser Back reuses the original entry. The settings Back button
 // navigates to a new entry instead, so pass its intent to the next mount.
@@ -63,7 +65,8 @@ export function rememberPeekFrom(threadId: string | null) {
         if (row?.dataset.timelineRowId) {
           const segment = row.closest<HTMLElement>("[data-earlier-chief-chat]");
           chiefOrigin = {
-            threadId, key: window.history.state?.key, row: row.dataset.timelineRowId,
+            threadId, key:
+              window.history.state?.key, row: row.dataset.timelineRowId,
             offset: row.getBoundingClientRect().top - bounds.top,
             segment: segment?.dataset.earlierChiefChat,
             distance: segment ? segment.getBoundingClientRect().bottom - bounds.top : view.scrollHeight - view.scrollTop,

@@ -228,7 +228,8 @@ export function selectRunningWork(input: SelectRunningAgentsInput) {
     const needsDetail = (countsByAgent.get(item.agentKey) ?? 0) > 1 || item.placement.kind === "chief-helper";
     if (!needsDetail) return null;
     const base = trimDetail(item.thread.displayTitle) ?? (item.placement.kind === "chief-helper" ? "Helper" : "Task");
-    const key = `${item.agentKey}\0${base.toLowerCase()}`;
+    const key =
+      `${item.agentKey}\0${base.toLowerCase()}`;
     detailTotals.set(key, (detailTotals.get(key) ?? 0) + 1);
     return base;
   });
@@ -240,7 +241,8 @@ export function selectRunningWork(input: SelectRunningAgentsInput) {
     let jobTitle = item.thread.displayTitle?.trim() || null;
     if (serverProgress.get(item.thread.id)?.writerState === "findings") jobTitle = ["Fixing review findings", jobTitle].filter(Boolean).join(" · ");
     if (base !== null) {
-      const key = `${item.agentKey}\0${base.toLowerCase()}`;
+      const key =
+        `${item.agentKey}\0${base.toLowerCase()}`;
       if ((detailTotals.get(key) ?? 0) > 1) {
         const nextIndex = (detailSeen.get(key) ?? 0) + 1;
         detailSeen.set(key, nextIndex);

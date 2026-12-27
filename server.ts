@@ -363,7 +363,8 @@ export default function runningThreadsPlugin(bb: BbPluginApi, pluginOptions: Run
     // An inline notice, answered back into the parent: no second wake that could duplicate the report.
     manualDecisions.enqueue({
       threadId: parentId,
-      key: `helper-batch-unconfirmed:${id.slice(0, 32)}`,
+      key:
+        `helper-batch-unconfirmed:${id.slice(0, 32)}`,
       question: `BB may not have delivered the finished-helpers update to this chat (the send's reply was lost). Check these helpers before relying on it: ${helpers.map((helper) => `@thread:${helper}`).join(", ")}`,
       choices: ["I checked them", "Ask the chat to read their results"],
     });
@@ -445,7 +446,8 @@ export default function runningThreadsPlugin(bb: BbPluginApi, pluginOptions: Run
       return Object.fromEntries(entries.filter((entry) => entry !== null)) as ProjectColorOverrides;
     },
     async setProjectColor({ projectId, colorName }) {
-      const key = `${storagePrefix}${projectId}`;
+      const key =
+        `${storagePrefix}${projectId}`;
       if (colorName === null) {
         await bb.storage.kv.delete(key);
       } else {

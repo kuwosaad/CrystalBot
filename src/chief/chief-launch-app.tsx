@@ -4,7 +4,8 @@ import { CHIEF_VIEW_PATH, hasChiefTarget } from "../chat/chat-view-app";
 import { useSimpleMode } from "../interface/simple-mode-app";
 
 /** Set once per app window so the Chief only opens on launch, never after the user navigates away. */
-export const CHIEF_LAUNCH_KEY = "hotz:chief-launch";
+export const CHIEF_LAUNCH_KEY =
+  "hotz:chief-launch";
 
 function launchedAlready() {
   try { return window.sessionStorage.getItem(CHIEF_LAUNCH_KEY) === "1"; } catch { return true; }

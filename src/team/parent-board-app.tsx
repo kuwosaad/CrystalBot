@@ -844,7 +844,8 @@ function Board({ threadId, variant, renderPage }: BoardProps) {
                     <li key={child.id} className="min-h-11 text-sm text-muted-foreground">Checking helper…</li>
                   );
                   if (details?.privacyUnavailable) return (
-                    <li key={child.id}><PrivacyUnavailable threadId={child.id} retry={() => refetchRow(child.id)} /></li>
+                    <li key={
+                      child.id}><PrivacyUnavailable threadId={child.id} retry={() => refetchRow(child.id)} /></li>
                   );
                   if (!canPreview(child.id)) return (
                     <li key={child.id}>

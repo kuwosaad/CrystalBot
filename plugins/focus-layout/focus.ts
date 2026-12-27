@@ -63,7 +63,8 @@ const agents = (scope: ParentNode) =>
   Array.from(scope.querySelectorAll<HTMLElement>("[data-classic-sidebar] [data-agent]"))
 
 const dockLimit = 4
-const recentKey = "focus-layout:recent-bots:v1"
+const recentKey =
+  "focus-layout:recent-bots:v1"
 
 function recentBots(): string[] {
   try {
@@ -1062,7 +1063,8 @@ export function mountFocus({ signal }: { signal: AbortSignal }) {
   let detailed = false
   const sidebarObserver = new MutationObserver((records) => {
     for (const record of records) {
-      const key = record.attributeName
+      const key =
+        record.attributeName
       const source = record.target
       // BB toggles the desktop wrapper directly for shortcuts. The Focus
       // rail can hide an unfolded list, so a native fold from the rail

@@ -94,7 +94,8 @@ export function createQaLeases(bb: BbPluginApi, team: TeamStore) {
     if (recentIdle.size >= 1000) recentIdle.delete(recentIdle.keys().next().value!);
     recentIdle.set(thread.id, now);
     void (async () => {
-      const key = `${prefix}thread:${thread.id}`;
+      const key =
+        `${prefix}thread:${thread.id}`;
       const parsed = lease.safeParse(await kv.get(key));
       if (parsed.success && parsed.data.kind === "thread") {
         await kv.set(key, { ...parsed.data, completed: true });
@@ -108,7 +109,8 @@ export function createQaLeases(bb: BbPluginApi, team: TeamStore) {
   bb.background.schedule("qa-leases", "* * * * *", scan);
   return {
     async thread(id: string, ttl: number, startedAt: number) {
-      const key = `${prefix}thread:${id}`;
+      const key =
+        `${prefix}thread:${id}`;
       await kv.set(key, { kind: "thread", id, expiresAt: Date.now() + ttl, completed: false });
       if ((recentIdle.get(id) ?? 0) >= startedAt) {
         const saved = lease.safeParse(await kv.get(key));

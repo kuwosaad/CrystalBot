@@ -62,7 +62,8 @@ function ProviderMark({ provider }: { provider: { id: string; displayName: strin
 function RoleChatDraft({ role, kind, quick, provider }: { role: RoleRecord; kind: "main" | "task"; quick: boolean; provider?: string }) {
   const navigate = useBbNavigate();
   const label = role.displayName ?? role.name;
-  const draftKey = `hotz:role-chat:${encodeURIComponent(role.name)}`;
+  const draftKey =
+    `hotz:role-chat:${encodeURIComponent(role.name)}`;
   const composer = useComposers().find((item) => item.scope.kind === "new-thread"
     && (item.key.includes(draftKey) || item.key.includes(encodeURIComponent(draftKey))));
   const learning = useRpcQuery({

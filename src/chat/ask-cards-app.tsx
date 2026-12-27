@@ -355,10 +355,12 @@ function HelperAsks({ own, ...target }: AskTarget & { own: readonly Receipt[] })
   return (
     <div className="grid gap-1.5">
       {active.map((request) => (
-        <AskCard key={request.interaction.id} request={request} {...target} />
+        <AskCard key={
+          request.interaction.id} request={request} {...target} />
       ))}
       {visible.map((receipt) => (
-        <p key={receipt.interactionId} title={receipt.title} className="max-w-[560px] truncate px-4 py-1 text-[13px] leading-[18px] text-muted-foreground" role="status">
+        <p key={
+          receipt.interactionId} title={receipt.title} className="max-w-[560px] truncate px-4 py-1 text-[13px] leading-[18px] text-muted-foreground" role="status">
           {displayName(target.name)} · {receipt.status}
         </p>
       ))}

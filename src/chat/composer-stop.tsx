@@ -48,7 +48,8 @@ function useStopPlacement(anchor: RefObject<HTMLDivElement | null>) {
 export function ComposerStop() {
   const { scope, isRunning } = useComposer();
   if (scope.kind !== "thread" || !isRunning) return null;
-  return <StopControl key={scope.threadId} threadId={scope.threadId} />;
+  return <StopControl key={
+    scope.threadId} threadId={scope.threadId} />;
 }
 
 const waiting = "Waiting for the host. Queue your next prompt only once.";

@@ -841,7 +841,8 @@ function ChatView({ subPath, coordinatorPage }: PluginNavPanelProps & { coordina
       {shown.map((entry, index) => {
         const next = chain[offset + index + 1]!;
         return (
-          <div key={entry.threadId} data-earlier-chief-chat={entry.threadId}>
+          <div key={
+            entry.threadId} data-earlier-chief-chat={entry.threadId}>
             <ThreadChat threadId={entry.threadId} variant="timeline" layout="document" />
             <MergedDivider label={dividerLabel(next)} text={dividerLabel(next).replace(/^Now/, "now")} sizeClass="text-[12px]" dataAttr />
           </div>

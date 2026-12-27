@@ -195,7 +195,8 @@ export function ResultLinks({ output, threadId, environmentId, workspace, attrib
     <div className="mt-3">
       <ul className="m-0 grid list-none gap-1.5 p-0" aria-label="Results">
         {artifacts.map((artifact) => (
-          <li key={artifact.source === "web" ? artifact.url : `${artifact.source}:${artifact.path}`}>
+          <li key={
+            artifact.source === "web" ? artifact.url : `${artifact.source}:${artifact.path}`}>
             <button
               type="button"
               className="flex w-full items-center gap-2 rounded-xl bg-foreground/[0.03] px-2.5 py-2 text-left text-[13px] outline-none ring-[0.5px] ring-foreground/10 hover:bg-foreground/[0.08] focus-visible:ring-2 focus-visible:ring-ring"

@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useState } from "react";
 import { storageGet, storageSet } from "./ui-shared";
 
-const STORAGE_KEY = "bb-plugin-running-threads-plus:ui:v1";
+const STORAGE_KEY =
+  "bb-plugin-running-threads-plus:ui:v1";
 
 export interface UiState {
   mode: "activity" | "browse";

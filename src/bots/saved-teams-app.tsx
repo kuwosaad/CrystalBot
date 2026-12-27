@@ -13,7 +13,8 @@ export function SaveMentionTeam({ roles }: { roles: readonly RoleRecord[] }) {
   const members = roles.map(({ name, createdAt, roleId }) => ({ name, createdAt, ...(roleId ? { roleId } : {}) }));
   const labels = roles.map(({ name, displayName }) =>
     displayName && displayName !== name ? displayName + " (@" + name + ")" : name).join(" · ");
-  return <TeamEditor key={JSON.stringify(members)} members={members} labels={labels} />;
+  return <TeamEditor key={
+    JSON.stringify(members)} members={members} labels={labels} />;
 }
 
 function TeamEditor({ members, labels }: { members: SavedTeam["members"]; labels: string }) {

@@ -257,7 +257,8 @@ export function useInteractionResolver(threadId: string, interactionId: string) 
   const [error, setError] = useState(false);
   type Resolution = Parameters<typeof sdk.threads.interactions.resolve>[0]["resolution"];
   const resolve = useCallback(async (resolution: Resolution, onSuccess?: () => void, onFailure?: () => void) => {
-    const key = `${threadId}/${interactionId}`;
+    const key =
+      `${threadId}/${interactionId}`;
     if (globalInFlightInteractions.has(key)) return false;
     globalInFlightInteractions.add(key);
     setBusy(true);

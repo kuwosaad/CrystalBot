@@ -170,7 +170,8 @@ function PendingConfirmationCard({
   };
 
   function toggle(role: string, path: string) {
-    const key = `${role}\0${path}`;
+    const key =
+      `${role}\0${path}`;
     setSelected((prev) => {
       const next = new Set(prev);
       if (next.has(key)) next.delete(key);
@@ -373,7 +374,8 @@ export function BotMentionsBanner() {
       {showPicker && <BotMentionPicker key={`picker:${scope.threadId}`} source={{ threadId: scope.threadId }} selected={mentionedRoles} />}
       {showPreSendNotice && <PreSendAttachmentNotice threadId={scope.threadId} />}
       {showPending && <ThreadPendingConfirmations key={`pending:${scope.threadId}`} threadId={scope.threadId} />}
-      {showResults && <ThreadBotMentions key={scope.threadId} threadId={scope.threadId} />}
+      {showResults && <ThreadBotMentions key={
+        scope.threadId} threadId={scope.threadId} />}
     </>
   );
 }
@@ -384,7 +386,8 @@ function ThreadPendingConfirmations({ threadId }: { threadId: string }) {
   return (
     <div className="max-h-[50dvh] overflow-y-auto" aria-label="Pending attachment confirmations">
       {query.data.map((item) => (
-        <PendingConfirmationCard key={item.requestId} threadId={threadId} item={item} />
+        <PendingConfirmationCard key={
+          item.requestId} threadId={threadId} item={item} />
       ))}
     </div>
   );

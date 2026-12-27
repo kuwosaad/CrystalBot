@@ -483,7 +483,8 @@ function Directory({ folder, getProjectColor, open, onToggle, toggledBuckets, on
         {open && (folder.threads.length === 0 ? <p className={noteClass}>No chats</p> :
           folder.threads.length <= flatFolderLimit ? <ThreadTrees threads={folder.threads} {...tree} /> :
             buckets.map((bucket) => {
-              const key = `${folder.key}|${bucket.key}`;
+              const key =
+                `${folder.key}|${bucket.key}`;
               const bucketOpen = (bucket.openByDefault || containsActive(bucket.threads)) !== toggledBuckets.has(key);
               return (
                 <DateBucketList
@@ -686,7 +687,8 @@ function SearchResults({ query, grouped, ...tree }: TreeProps & { query: string 
               <ul className={listClass} aria-busy={messages.status === "searching"}>
                 {messageMatches.map((match) => {
                   const thread = visibleById.get(match.threadId)!;
-                  return <ThreadRow key={match.threadId} thread={thread} context={contextFor(thread)} snippet={match.snippet} {...row} />;
+                  return <ThreadRow key={
+                    match.threadId} thread={thread} context={contextFor(thread)} snippet={match.snippet} {...row} />;
                 })}
               </ul>
             ) : <p className={noteClass} role="status">{messages.status === "searching" ? "Searching…" : "No other chats mention this"}</p>}

@@ -315,7 +315,8 @@ export function AgentPeekPage({ subPath }: PluginNavPanelProps) {
               </div>
             )}
             {advancedOpened && !isChiefPage && roleLook && roles.loaded && (
-              <BotDefaults key={roleIdentity(roleLook)} role={name} expectedRoleId={roleIdentity(roleLook)} execution={roleLook.execution}
+              <BotDefaults key={
+                roleIdentity(roleLook)} role={name} expectedRoleId={roleIdentity(roleLook)} execution={roleLook.execution}
                 titanPrivate={"effectiveTitanPrivate" in roleLook && typeof roleLook.effectiveTitanPrivate === "boolean" ? roleLook.effectiveTitanPrivate : roleLook.titanPrivate ?? false} />
             )}
             <BotColorSection name={name} />

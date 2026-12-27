@@ -4,10 +4,12 @@ CrystalBot organizes bots and their conversations in BB. It runs locally on your
 
 ## Install
 
-Install [BB](https://getbb.app/) and configure a supported AI provider in BB. Build the plugin from this repository:
+You need [BB](https://getbb.app/) 0.52 or later with its CLI on your PATH, Node.js 22 or later, npm, and Python 3 for the package privacy check. To run an AI task, configure a supported provider in BB.
+
+The first BB build may download its build toolchain. From a clean checkout, install dependencies and build:
 
 ```sh
-npm install
+npm ci
 npm run build
 bb plugin install .
 ```
