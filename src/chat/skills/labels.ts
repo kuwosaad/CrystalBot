@@ -1,0 +1,50 @@
+export const goals = [
+  ["explain", "Explain", "Make it clear"],
+  ["think", "Think", "Decide and plan"],
+  ["design", "Design", "Looks and visuals"],
+  ["build", "Build", "Code and fixes"],
+  ["write", "Write", "Docs and words"],
+  ["find", "Find", "Research and history"],
+] as const;
+
+export type Goal = typeof goals[number][0];
+
+// First five seed Your picks. Names are exact, including any provider namespace.
+// Names, title, description, goal, icon, search words.
+export const labels: [string[], string, string, Goal, string, string][] = [
+  [["pstack:bro", "pstack-codex:bro"], "Say it simply", "Last message in plain words", "explain", "explain", "bro simplify simple simpler plain human confused jargon easy understand"],
+  [["swarm", "pstack:swarm", "pstack-codex:swarm"], "Use many bots", "Split the work and run it together", "build", "team", "swarm multiple parallel agents team fast helpers"],
+  [["delusional-ambition"], "Think bigger", "Turn a safe idea into a bold one", "think", "big", "delusional ambition bold ideas goals dream"],
+  [["end-to-end-loop"], "Finish it for me", "Build, check and deliver without stopping", "build", "check", "end to end loop done complete ship autonomous"],
+  [["pstack:ketchup", "pstack-codex:ketchup"], "Catch me up", "What changed and what needs you", "explain", "explain", "ketchup progress missed summary status update"],
+  [["explain-like-im-12"], "Explain like I’m 12", "One familiar example", "explain", "explain", "eli12 simplify simple easy kid understand confused"],
+  [["learn-by-dialogue"], "Teach me", "Learn it step by step", "explain", "explain", "learn dialogue lesson study understand tutor simply"],
+  [["grilling"], "Challenge my plan", "Tough questions before you decide", "think", "think", "grilling grill stress test idea decide decision"],
+  [["no-bs"], "No sugarcoating", "A blunt reality check", "think", "think", "no bs honest truth brutal"],
+  [["chain-of-strategy"], "Plan a long goal", "Work back from the finish", "think", "think", "chain strategy steps roadmap future"],
+  [["how-a-move-unfolds"], "Read the other side", "How will they respond?", "think", "think", "negotiation move people game opponent strategy"],
+  [["liquid-ui-design"], "Improve a screen", "Your Liquid UI style", "design", "design", "liquid ui design better look interface screenshot"],
+  [["logo-generator"], "Make a logo", "Logo and showcase images", "design", "design", "logo icon brand"],
+  [["motion-design"], "Animate something", "Smooth, natural movement", "design", "design", "motion animation transition move"],
+  [["character-avatar"], "Make a bot face", "Turn a picture into an avatar", "design", "design", "character avatar bot picture"],
+  [["folio"], "Draw a diagram", "Show how something works", "design", "design", "folio diagram flow chart video"],
+  [["diagnosing-bugs"], "Fix a bug", "Find the cause, then fix it", "build", "build", "diagnose debug broken error crash slow not working"],
+  [["prototype"], "Try a quick version", "A rough one to test the idea", "build", "build", "prototype mockup preview test"],
+  [["code-review"], "Check my code", "Look for mistakes", "build", "build", "code review bugs"],
+  [["unslop", "pstack:unslop", "pstack-codex:unslop"], "Make it sound human", "Remove the AI tone", "write", "write", "unslop ai tone natural rewrite writing simplify simply plain"],
+  [["docx", "documents:documents"], "Word document", "Create or edit", "write", "write", "docx doc letter report"],
+  [["pptx", "presentations:presentations"], "Slides", "Create or edit a deck", "write", "write", "pptx powerpoint presentation pitch deck"],
+  [["xlsx", "spreadsheets:spreadsheets"], "Spreadsheet", "Create or edit", "write", "write", "xlsx excel table sheet numbers"],
+  [["research"], "Research a topic", "Trusted sources, clear answer", "find", "find", "research deep search web sources"],
+  [["llm-wiki"], "Search my wiki", "Your notes and decisions", "find", "find", "llm wiki notes knowledge memory"],
+  [["workflows"], "Run a workflow", "Coordinate bots across several steps", "build", "team", "workflow automate parallel agents sequence many bots"],
+  [["frontend-design"], "Design a website", "Build a polished page or interface", "design", "design", "frontend web ui layout landing page"],
+  [["liquid-glass"], "Add liquid glass", "Style translucent panels and controls", "design", "design", "glass blur transparent frosted"],
+  [["choreograph"], "Plan an animation", "Time movements and transitions", "design", "design", "motion animate choreography sequence"],
+  [["tdd", "pstack:tdd", "pstack-codex:tdd"], "Write tests first", "Drive a fix with a failing test", "build", "check", "tdd test driven development regression"],
+  [["codebase-design"], "Organize code", "Improve module boundaries and structure", "build", "build", "architecture refactor maintainability"],
+  [["first-principles-deduction"], "Start from first principles", "Reason from facts and assumptions", "think", "think", "deduce logic reasoning basics"],
+  [["inline-vis"], "Show it visually", "Explain with a visual in chat", "explain", "explain", "visualize diagram graph chart"],
+  [["automations"], "Schedule a task", "Set up reminders or recurring work", "build", "check", "automation repeat daily timer"],
+  [["share-server-links"], "Share a local server", "Open a running app on another device", "build", "build", "preview link port phone remote"],
+];

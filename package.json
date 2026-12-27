@@ -1,0 +1,79 @@
+{
+  "name": "bb-plugin-running-threads-plus",
+  "version": "0.6.4",
+  "type": "module",
+  "keywords": [
+    "bb-plugin",
+    "multi-agent",
+    "sidebar",
+    "agent-team",
+    "orchestration",
+    "chief",
+    "subagents",
+    "liquid-glass",
+    "avatars",
+    "approvals"
+  ],
+  "engines": {
+    "bb": ">=0.52.0",
+    "bbPluginSdk": ">=0.6.255"
+  },
+  "bb": {
+    "name": "CrystalBot",
+    "description": "Run a team of AI bots from one sidebar. Chief hands out the work, and an amber dot shows which bot needs you.",
+    "branding": {
+      "icon": "./icon.svg"
+    },
+    "server": "./dist/server.js",
+    "app": "./dist/app.js"
+  },
+  "bbMarketplace": {
+    "category": "thread-management",
+    "secondaryCategories": [
+      "agents-and-providers",
+      "themes-and-appearance"
+    ],
+    "screenshots": []
+  },
+  "dependencies": {
+    "@get-bb/plugin-sdk": "0.6.255",
+    "cron-parser": "^5.10.6",
+    "zod": "^4.6.7"
+  },
+  "private": true,
+  "files": [
+    "dist",
+    "icon.svg",
+    "skills",
+    "loop-recipes",
+    "README.md",
+    "server.ts",
+    "app.tsx",
+    "src",
+    "plugins",
+    "scripts",
+    "tests",
+    "tsconfig.json",
+    "vitest.config.ts"
+  ],
+  "devDependencies": {
+    "@testing-library/react": "^16.3.2",
+    "@types/better-sqlite3": "^7.6.12",
+    "@types/node": "^22.0.0",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "better-sqlite3": "^12.11.1",
+    "hono": "^4.11.9",
+    "jsdom": "^29.0.0",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "typescript": "^5.7.0",
+    "vitest": "^4.0.0"
+  },
+  "scripts": {
+    "check": "tsc",
+    "test": "vitest run --maxWorkers=2 && node --test tests/*.test.mjs",
+    "build": "node scripts/build.mjs",
+    "prepack": "node scripts/privacy-gate.mjs"
+  }
+}
