@@ -1,7 +1,7 @@
 import type { BbPluginApi } from "@get-bb/plugin-sdk";
 
 /** The plugin's own skills, which `configure` must keep selecting for every thread. */
-export const PLUGIN_SKILLS = ["liquid-ui-team", "crystalbot"];
+export const PLUGIN_SKILLS = ["crystalbot-team", "crystalbot"];
 
 /**
  * The plugin's one `bb.agents.configure` hook. A bot chat gets the briefing

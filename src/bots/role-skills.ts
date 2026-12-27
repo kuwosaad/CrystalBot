@@ -218,7 +218,7 @@ ${intro}
 
 ## Resources to read when needed
 
-- Team commands: the liquid-ui-team skill, or bb team --help
+- Team commands: the crystalbot-team skill, or bb team --help
 `;
     try { await writeFile(path, body, { flag: "wx", mode: 0o600 }); }
     catch (error) {

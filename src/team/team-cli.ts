@@ -26,7 +26,7 @@ import { teamInstallSlot } from "../workflows/install-slot";
 import type { createTaskSlips } from "../workflows/task-slips";
 import type { OpenSlip, TaskSlip } from "../workflows/task-slips-contract";
 import type { createTeamDrain } from "../workflows/team-drain";
-import type { createWorkflowLoops } from "../workflows/workflow-loops";
+import { recipeInputError, recipeSlots, type createWorkflowLoops } from "../workflows/workflow-loops";
 import type { runPreReviewGate } from "../workflows/pre-review-gate";
 
 /** The Chief as a normal bot: one model switch, one linked history, one setting. */
@@ -127,7 +127,8 @@ interface TeamCliDeps {
 
 const THREAD_ID = /^[A-Za-z0-9_-]{1,128}$/;
 const json = { type: "boolean", description: "Print machine-readable JSON" } as const;
-const LOOP_RECIPES = ["writer-reviewer", "plan-build-verify", "fanout-synthesize"] as const;
+const LOOP_RECIPES = Object.keys(recipeSlots) as (keyof typeof recipeSlots)[];
+const recipeHelp = LOOP_RECIPES.map(name => name + " (" + recipeSlots[name].join(", ") + ")").join(", ");
 
 function parseDeadline(raw: string | undefined, defaultMs = 2 * 60 * 60_000): number {
   const now = Date.now();
@@ -154,21 +155,24 @@ function parseJsonStringArray(raw: string, label: string): string[] {
 }
 
 function parseSlotMap(items: readonly string[] | undefined, label: string): Record<string, string> {
-  const map: Record<string, string> = {};
+  const map: Record<string, string> = Object.create(null);
   for (const item of items ?? []) {
     const idx = item.indexOf("=");
     if (idx <= 0 || idx === item.length - 1) throw new PluginCliError(`Invalid ${label} "${item}". Use slot=value.`, { code: "invalid_option" });
-    map[item.slice(0, idx).trim()] = item.slice(idx + 1).trim();
+    const slot = item.slice(0, idx).trim();
+    const value = item.slice(idx + 1).trim();
+    if (!slot || !value || Object.hasOwn(map, slot)) throw new PluginCliError("Supply each slot once with a value.");
+    map[slot] = value;
   }
   return map;
 }
 
 function parseExecutionMap(items: readonly string[] | undefined): Record<string, { providerId: string; model?: string; reasoningLevel?: string }> | undefined {
   if (!items?.length) return undefined;
-  const map: Record<string, { providerId: string; model?: string; reasoningLevel?: string }> = {};
+  const map: Record<string, { providerId: string; model?: string; reasoningLevel?: string }> = Object.create(null);
   for (const [slot, spec] of Object.entries(parseSlotMap(items, "--execution"))) {
-    const [providerId, model, reasoningLevel] = spec.split(":");
-    if (!providerId?.trim() || !model?.trim()) {
+    const [providerId, model, reasoningLevel, extra] = spec.split(":");
+    if (!providerId?.trim() || !model?.trim() || extra !== undefined || reasoningLevel?.trim() === "") {
       throw new PluginCliError(`Invalid --execution for ${slot}. Use slot=provider:model[:reasoning].`, { code: "invalid_option" });
     }
     map[slot] = { providerId: providerId.trim(), model: model.trim(), ...(reasoningLevel?.trim() ? { reasoningLevel: reasoningLevel.trim() } : {}) };
@@ -1235,18 +1239,17 @@ export function registerTeamCli(bb: BbPluginApi, deps: TeamCliDeps) {
       }),
       "loop start": cliCommand({
         summary: "Start a closed-loop workflow: code routes to named bots + slips + gate + review; draft/research routes to validated BB workflows",
-        positionals: [{ name: "recipe", description: "Recipe for draft/research: writer-reviewer, plan-build-verify, or fanout-synthesize", required: false }],
+        positionals: [{ name: "recipe", description: "Draft/research recipes and required slots: " + recipeHelp, required: false }],
         options: {
           kind: { type: "enum", values: ["code", "draft", "research"], required: true, description: "Loop kind: code, draft, or research" },
-          role: { type: "string", repeatable: true, description: "Bot role: for code pass role name (e.g. Builder); for draft/research pass slot=BotName" },
+          role: { type: "string", repeatable: true, description: "Bot role: for code pass role name (e.g. Builder); for draft/research pass slot=BotName for each slot in " + recipeHelp },
           execution: { type: "string", repeatable: true, description: "Optional per-slot execution for draft/research: slot=provider:model[:reasoning]" },
           request: { type: "string", description: "Stable request key (required for --kind code)" },
           "user-words": { type: "string", required: true, description: "The user's exact words" },
           outcome: { type: "string", required: true, description: "Expected outcome" },
           "checks-json": { type: "string", required: true, description: "JSON array of finish checks" },
-          "parts-json": { type: "string", description: "JSON array of research parts (required for fanout-synthesize)" },
           deadline: { type: "string", description: "Deadline for code slip (e.g. 2h or ISO timestamp). Information only: work carries on after it" },
-          "max-rounds": { type: "integer", min: 1, max: Number.MAX_SAFE_INTEGER, description: "Review rounds (code capped at 3, others 1-5, default 3)" },
+          "max-rounds": { type: "integer", min: 1, max: Number.MAX_SAFE_INTEGER, description: "Review rounds for code (cap 3) or execution-loop (cap 5, default 3)" },
           "max-turns": { type: "integer", min: 1, max: 200, description: "Max worker turns for code slip (1-200, default 20)" },
           prompt: { type: "string", stdin: true, description: "Optional detailed prompt for --kind code" },
           title: { type: "string", description: "Optional thread title for --kind code" },
@@ -1270,6 +1273,8 @@ export function registerTeamCli(bb: BbPluginApi, deps: TeamCliDeps) {
             if (!deps.startWorkflowLoop) throw new PluginCliError("Workflow loops are unavailable.", { code: "loops_unavailable" });
             const checks = parseJsonStringArray(options["checks-json"], "--checks-json");
             if (options.kind === "code") {
+              if (positionals.recipe !== undefined || options.execution?.length || (options.role?.length ?? 0) > 1)
+                throw new PluginCliError("Code jobs take one named bot and no workflow recipe or slot selections.");
               if (!ctx.threadId) throw new PluginCliError("Run `bb team loop start --kind code` from the owning thread.", { code: "missing_caller" });
               const role = options.role?.[0]?.trim();
               if (!role || role.includes("=")) throw new PluginCliError("Pass --role <BotName> for --kind code.", { code: "invalid_role" });
@@ -1317,7 +1322,8 @@ export function registerTeamCli(bb: BbPluginApi, deps: TeamCliDeps) {
             }
             const picks = parseSlotMap(options.role, "--role");
             const execution = parseExecutionMap(options.execution);
-            const parts = options["parts-json"] !== undefined ? parseJsonStringArray(options["parts-json"], "--parts-json") : undefined;
+            const issue = recipeInputError({ recipe, picks, execution, maxRounds: options["max-rounds"] });
+            if (issue) throw new PluginCliError(issue, { code: "invalid_option" });
             const run = await deps.startWorkflowLoop({
               kind: options.kind,
               recipe,
@@ -1326,7 +1332,6 @@ export function registerTeamCli(bb: BbPluginApi, deps: TeamCliDeps) {
               userWords: options["user-words"],
               outcome: options.outcome,
               checks,
-              ...(parts ? { parts } : {}),
               ...(options["max-rounds"] !== undefined ? { maxRounds: Number(options["max-rounds"]) } : {}),
             }, {
               workflow: { projectId: ctx.projectId, cwd: ctx.cwd },

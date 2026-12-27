@@ -1,5 +1,5 @@
 ---
-name: liquid-ui-team
+name: crystalbot-team
 description: Use when managing the CrystalBot team in bb from a thread - listing agents, creating or renaming a bot/role, moving a thread to a role (e.g. "move this to Designer"), spawning a helper into a role, setting the Chief, or posting a result card in the Chief's chat.
 ---
 
@@ -11,7 +11,7 @@ CrystalBot (CLI mode value `simple`) is a view of the same bb threads: one **Chi
 
 Every command takes `--json` and prints a stable object. Errors come back as `{"ok": false, "error": {"code", "message", "hint"}}`. Follow the hint. `bb team <command> --help` shows every option.
 
-For Ask cards, adding bots, changing defaults, @ mentions, saved teams and opening results beside chat, see [CrystalBot in the app](references/liquid-ui-app.md).
+For Ask cards, adding bots, changing defaults, @ mentions, saved teams and opening results beside chat, see [CrystalBot in the app](references/crystalbot-app.md).
 
 ## Commands
 
@@ -146,3 +146,36 @@ Rate limits are observed from every BB provider, including direct bot chats, nes
 Chief should notify the user and ask once in the active chat using the alert's stable key: wait for normal retry, or switch to an available harness. Include affected threads and known reset times only when privacy allows. Keep private or unknown-capture sources generic. Explicit notification exclusions, pending native interactions and plugin dispatch holds suppress delivery; private-role isolation and managed-reviewer isolation allow generic attention notices under the existing watchdog policy. The plugin cannot read a hold expressed only in prose, so Chief must check newer user instructions before asking or acting.
 
 Before acting on a delayed notice or answer, check the current Chief, failed request, provider, recovery, pending retry and user holds. Drop resolved or superseded cases. Never switch, cancel, alter retries or bypass review automatically. After an ambiguous send or restart during delivery, BB does not resend the alert; an inline item asks for a status check instead. Exactly-once delivery across a lost send reply needs a core idempotency API; this path avoids automatic duplicates and preserves uncertainty.
+
+## Workflow recipes
+
+Run these in a BB project thread with an execution environment and Workflows enabled. Replace the example names with three different configured bots. Each command supplies all required slots. Both `draft` and `research` accept all three recipes. CrystalBot assembles the JavaScript templates in `loop-recipes/` with the chosen roles and validates the result before starting BB.
+
+**Execution** plans, drafts and verifies the whole answer. It returns the result and any unresolved findings. Repeated findings stop repairs. Use `--max-rounds` for up to five checks (default three).
+
+```sh
+bb team loop start execution-loop --kind draft \
+  --role planner=Planner --role executor=Author --role verifier=Editor \
+  --user-words 'Summarize the release notes in CHANGELOG.md.' \
+  --outcome 'A short release brief' --checks-json '["Cite the version","List breaking changes"]'
+```
+
+**Self-improvement** reviews completed work once. It proposes one reversible trial with success and revert criteria, or explains why none is warranted.
+
+```sh
+bb team loop start self-improvement-loop --kind research \
+  --role evaluator=Reader --role analyst=Analyst --role proposer=Planner \
+  --user-words 'Review the completed handoff described in handoff.md.' \
+  --outcome 'A lesson from this handoff' --checks-json '["Back the lesson with evidence or flag gaps"]'
+```
+
+**Unblocking** checks one task for a real obstacle. It recommends a small authorized next step or explains why to wait.
+
+```sh
+bb team loop start unblocking-loop --kind research \
+  --role detector=Reader --role diagnostician=Analyst --role resolver=Planner \
+  --user-words 'Check the pending handoff in status.md.' \
+  --outcome 'A next step or reason to wait' --checks-json '["Cite the latest task evidence"]'
+```
+
+These recipes ask workers for read-only answers. BB worker permissions still apply. For code, omit the recipe and use `bb team loop start --kind code` with one named bot and the verification target shown in `bb team loop start --help`. The task slip, pre-review checks and independent review still apply.

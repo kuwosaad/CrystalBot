@@ -23,7 +23,7 @@ export const labels: [string[], string, string, Goal, string, string][] = [
   [["no-bs"], "No sugarcoating", "A blunt reality check", "think", "think", "no bs honest truth brutal"],
   [["chain-of-strategy"], "Plan a long goal", "Work back from the finish", "think", "think", "chain strategy steps roadmap future"],
   [["how-a-move-unfolds"], "Read the other side", "How will they respond?", "think", "think", "negotiation move people game opponent strategy"],
-  [["liquid-ui-design"], "Improve a screen", "Your Liquid UI style", "design", "design", "liquid ui design better look interface screenshot"],
+  [["liquid-ui-design"], "Improve a screen", "Your CrystalBot style", "design", "design", "liquid ui design better look interface screenshot"],
   [["logo-generator"], "Make a logo", "Logo and showcase images", "design", "design", "logo icon brand"],
   [["motion-design"], "Animate something", "Smooth, natural movement", "design", "design", "motion animation transition move"],
   [["character-avatar"], "Make a bot face", "Turn a picture into an avatar", "design", "design", "character avatar bot picture"],

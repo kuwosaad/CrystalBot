@@ -748,7 +748,7 @@ function ChatView({ subPath, coordinatorPage }: PluginNavPanelProps & { coordina
   const sharedBot = useMemo(() => coordinatorPage || !lastId ? null : { threadId: lastId, bot: threadBot.bot, loading: threadBot.loading },
     [coordinatorPage, lastId, threadBot.bot, threadBot.loading]);
   const [documentDetached, setDocumentDetached] = useState(false);
-  // Liquid UI only. Quiet styling describes the Chief working now, so other pages get none.
+  // CrystalBot only. Quiet styling describes the Chief working now, so other pages get none.
   const classic = coordinatorPage && simple.loaded && simple.mode === "simple" && !trial && isCoordinator;
   const quiet = classic && !steps.show;
   const hideNonClassicSteps = !classic && !steps.show && !hasChiefTarget();

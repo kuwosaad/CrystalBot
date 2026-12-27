@@ -64,3 +64,7 @@ Run `npm run check`, `npm test`, and `npm run build`. The build produces `dist/s
 Packaging with `npm pack` runs a privacy scan and requires Python 3. Set `CRYSTALBOT_PERSONAL_TERMS` to a JSON array of additional terms to check.
 
 </details>
+
+## Workflow recipes
+
+Use `execution-loop` to draft and verify an answer, `self-improvement-loop` to learn from completed work, or `unblocking-loop` to decide whether a stalled task needs action. See the [commands and required roles](skills/crystalbot-team/SKILL.md#workflow-recipes).

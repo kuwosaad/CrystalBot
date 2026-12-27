@@ -1,6 +1,6 @@
 import { useSettings } from "@get-bb/plugin-sdk/app";
-import { keys } from "../../plugins/hotz-liquid-glass/choices";
-import { GlassStyle } from "../../plugins/hotz-liquid-glass/glass";
+import { keys } from "../../plugins/liquid-glass/choices";
+import { GlassStyle } from "../../plugins/liquid-glass/glass";
 import { companionsContract } from "../interface/companions";
 import { useSharedNullRpcQuery } from "../interface/shared-rpc-query";
 

@@ -1045,7 +1045,7 @@ This is a code job. Before reporting completion, submit a receipt with bb team v
   });
   bb.rpc.register(routingHealthContract, { routingHealth: ({ providerId }) => routingHealth(bb, providerId) });
   const wallpapers = createWallpaperStore(bb);
-  // Load Liquid UI before retiring the companion's old preset controls.
+  // Load CrystalBot before retiring the companion's old preset controls.
   let migration: Promise<void> | undefined;
   async function importGlassPreset() {
     if (!await pluginInstalled(bb, GLASS_PLUGIN)) return;
