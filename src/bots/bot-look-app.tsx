@@ -16,7 +16,6 @@ const EXPRESSIONS: readonly { eyes: RoleEyes | null; label: string }[] = [
   { eyes: null, label: "Automatic" },
   { eyes: "neutral", label: "Idle" },
   { eyes: "curious", label: "Curious" },
-  { eyes: "focused", label: "Working" },
   { eyes: "sparkle", label: "Needs you" },
   { eyes: "happy", label: "Done" },
   { eyes: "loved", label: "Loved it" },
@@ -33,6 +32,7 @@ export function BotLookSection({ name, shape, eyes, eyeColor, color }: {
   name: string; shape?: RoleShape | null; eyes?: RoleEyes | null; eyeColor?: string | null; color?: string | null;
 }) {
   const { displayName } = useBotProfiles();
+  const selectedEyes = eyes === "focused" ? "neutral" : eyes ?? null;
   const showNap = eyes == null;
   const customAvatar = useRoleAvatars().avatarFor(name);
   const mutation = useRpcMutation({ contract: botDefaultsContract, method: "updateBot" });
@@ -96,17 +96,17 @@ export function BotLookSection({ name, shape, eyes, eyeColor, color }: {
       </div>
       <div>
         <h2 className="mb-1 text-[13px] font-medium text-muted-foreground">Resting expression</h2>
-        <p className="mb-2 text-xs text-muted-foreground">Automatic lets your bot focus while working, smile after success and doze when idle.{" "}
+        <p className="mb-2 text-xs text-muted-foreground">Automatic lets your bot smile after success and doze when idle.{" "}
           Pick another face to change only how it rests.</p>
         {customAvatar && <p className="mb-2 text-xs font-medium">Your custom image stays as it is. To see these expressions, switch back to the bot in Change avatar.</p>}
         <div className="grid grid-cols-3 gap-2 sm:grid-cols-4" role="group" aria-label="Resting expression">
           {EXPRESSIONS.map((option) => {
-            const selected = (eyes ?? null) === option.eyes;
+            const selected = selectedEyes === option.eyes;
             return <button key={option.label} type="button" disabled={mutation.isPending}
               aria-label={option.label} aria-pressed={selected}
               className={buttonClass(selected)} onClick={() => {
                 setPreview("idle");
-                void save({ eyes: option.eyes });
+                if (!selected) void save({ eyes: option.eyes });
               }}>
               {option.eyes === null ? (
                 <svg aria-hidden="true" width="42" height="42" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round">

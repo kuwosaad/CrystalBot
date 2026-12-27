@@ -127,7 +127,6 @@ function mirrorContour(coords: EyeContour): EyeContour {
 export const SHAPES = {
   neutral: ovalContour(3.7, 5.2),
   wide: ovalContour(4.25, 6, -0.1),
-  focused: ovalContour(3.9, 2.5, 0.15),
   sideways: ovalContour(3.7, 3.4, 0.1),
   tiny: ovalContour(0.35, 0.35, 0),
   sleepy: scaled([0, -0.25, 1.55, -0.25, 2.25, 0.15, 2.25, 0.9, 2.25, 2.0, 1.35, 2.75, 0, 2.75, -1.35, 2.75, -2.25, 2.0, -2.25, 0.9, -2.25, 0.15, -1.55, -0.25]),
@@ -155,7 +154,7 @@ const EXPR_POSES: Record<Exclude<AvatarExpression, "wink">, EyePose> = {
   neutral: pair(SHAPES.neutral),
   loved: pair(SHAPES.loved),
   happy: pair(SHAPES.arcUp),
-  focused: pair(SHAPES.focused),
+  focused: pair(SHAPES.neutral), // Saved looks and explicit previews can still use this value.
   wide: pair(SHAPES.wide),
   sleepy: pair(SHAPES.sleepy),
   sideways: pair(SHAPES.sideways),
@@ -172,7 +171,7 @@ export function contoursForExpression(expr: AvatarExpression, winkRight = false)
 }
 
 const MOOD_DEFAULT_EXPR: Record<Exclude<AvatarMood, "idle">, AvatarExpression> = {
-  working: "focused", waiting: "wide", done: "happy", error: "error",
+  working: "neutral", waiting: "wide", done: "happy", error: "error",
 };
 export function defaultExpressionForMood(mood: AvatarMood, restingEyes?: RoleEyes | null): AvatarExpression {
   return mood === "idle" ? (restingEyes ?? "neutral") : MOOD_DEFAULT_EXPR[mood];

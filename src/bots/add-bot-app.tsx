@@ -19,6 +19,7 @@ import { SwitchTrack, useAsyncAction, useDialogModal } from "../interface/ui-sha
 import { ShowStepsSwitch } from "../chat/bot-steps-app";
 
 const colors = AVATAR_COLOR_OPTIONS.map(({ id }) => id);
+const eyeChoices = ROLE_EYES.filter((style) => style !== "focused");
 const field = "min-h-11 sm:min-h-0 w-full min-w-0 rounded-xl border border-border bg-background px-3 py-2 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring";
 const label = "grid min-w-0 gap-1.5 text-[13px] font-medium";
 const secondary = "min-h-11 min-w-11 sm:min-h-0 sm:min-w-0 rounded-full px-3 py-1.5 text-sm text-muted-foreground outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring";
@@ -254,7 +255,7 @@ export function AddBotSheet({ projectId, close, onNavigate }: {
     const shownName = name.trim() || "New bot";
     const current = paletteForAgent(shownName, false, color || undefined).mid;
     const nextColors = colors.filter((value) => paletteForAgent(shownName, false, value).mid !== current);
-    const nextEyes = ROLE_EYES.filter((style) => style !== eyes);
+    const nextEyes = eyeChoices.filter((style) => style !== eyes);
     setColor(nextColors[Math.floor(Math.random() * nextColors.length)] ?? color);
     setEyes(nextEyes[Math.floor(Math.random() * nextEyes.length)] ?? eyes);
     setAvatarId(null);
@@ -304,9 +305,9 @@ export function AddBotSheet({ projectId, close, onNavigate }: {
     <div className="grid grid-cols-2 gap-2">
       <label className={label}>
         Eyes
-        <select className={`${field} capitalize`} value={eyes ?? ""} onChange={(event) => setEyes(ROLE_EYES.find((style) => style === event.target.value))}>
+        <select className={`${field} capitalize`} value={eyes ?? ""} onChange={(event) => setEyes(eyeChoices.find((style) => style === event.target.value))}>
           <option value="">Default</option>
-          {ROLE_EYES.map((style) => <option key={style} value={style}>{style}</option>)}
+          {eyeChoices.map((style) => <option key={style} value={style}>{style}</option>)}
         </select>
       </label>
       <label className={label}>
