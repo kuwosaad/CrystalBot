@@ -1,12 +1,52 @@
 # CrystalBot
 
-CrystalBot organizes bots and their conversations in BB. It runs locally on your computer.
+**A cozy workspace for your AI team.**
 
-## Install
+CrystalBot is a plugin for [BB](https://getbb.app/) that puts your agents and their threads in one sidebar. Tell Chief what you want, then take a back seat. Chief hands out the work and brings the results back to your chat.
 
-You need [BB](https://getbb.app/) 0.52 or later with its CLI on your PATH, Node.js 22 or later, npm, and Python 3 for the package privacy check. To run an AI task, configure a supported provider in BB.
+[![Chief coordinating three helpers in the Running widget against a rainy evening wallpaper](screenshots/kyoto.jpg)](screenshots/kyoto.jpg)
 
-The first BB build may download its build toolchain. From a clean checkout, install dependencies and build:
+[Get started](#install-crystalbot) · [Meet the team](#one-request-three-threads) · [Explore the gallery](screenshots/README.md)
+
+## One request, three threads
+
+> Plan a rainy Sunday in Kyoto for me. A quiet walk, good coffee and somewhere to read. Can you make a little guide with a map?
+
+Researcher looks for cafés, Designer maps the walk, and Writer drafts the guide. Each agent works independently in its own thread. You can leave them to it or open the sidebar and jump straight into a conversation.
+
+[![Researcher’s café search and earlier bookshop thread in the glass sidebar at sunset](screenshots/threads.jpg)](screenshots/threads.jpg)
+
+## Check in when you like
+
+Click the number on the right to open [**Running**](screenshots/running.jpg). See who’s working on each request and how long they’ve been at it. Here, Researcher has found two cafés while Designer and Writer are still working.
+
+[![Two café picks and two helpers still working, with rain falling beyond the veranda](screenshots/veranda.jpg)](screenshots/veranda.jpg)
+
+An amber dot means a bot needs you. A blue dot means a result is ready to read.
+
+## Back in Chief’s chat
+
+The whole morning fits in one reply, from the first espresso to a long lunch with a book. The route includes a covered shortcut in case the rain picks up.
+
+[![Chief’s finished Kyoto guide and walking route over sunlight on the water](screenshots/sunlight.jpg)](screenshots/sunlight.jpg)
+
+## Make it yours
+
+Pick a wallpaper for the whole team or give each bot its own view. Adjust the **Liquid Glass** tint and transparency to let the scenery show through.
+
+Choose a shape, eye color, and expression in **Advanced**, or open **Change avatar** to upload an anime portrait of your own.
+
+[![Change avatar with a collection of custom characters against an orange sunset](screenshots/portraits.jpg)](screenshots/portraits.jpg)
+
+[Explore the gallery](screenshots/README.md) · [Bot shapes](screenshots/shapes.jpg) · [Glass settings](screenshots/blue.jpg)
+
+*Captured in BB with a scripted example team. The wallpapers, portraits, and AppleGothic font are personal touches you can add separately.*
+
+## Install CrystalBot
+
+You’ll need [BB](https://getbb.app/) 0.52 or later with the `bb` command on your path, Node.js 22 or later, and npm. Connect an AI provider in BB. CrystalBot runs locally and needs no separate account.
+
+Clone this repository or download and unzip it. Open a terminal in the project folder and run the following commands.
 
 ```sh
 npm ci
@@ -14,12 +54,13 @@ npm run build
 bb plugin install .
 ```
 
-Open BB and select CrystalBot. The built plugin uses `dist/server.js` and `dist/app.js`.
+Confirm the installation. The first build may download BB’s build tools. If you’re new to BB, finish the welcome screens and Chief will open. Try the Kyoto prompt above, or ask Chief to help with a project of your own.
 
-## Your first task
+<details>
+<summary>Development and package checks</summary>
 
-Open Chief in CrystalBot, describe a small task in a project you can access, and send it. Follow the conversation and review any proposed changes before accepting them. Provider availability and sign-in are managed by BB.
+Run `npm run check`, `npm test`, and `npm run build`. The build produces `dist/server.js` and `dist/app.js`.
 
-## Development
+Packaging with `npm pack` runs a privacy scan and requires Python 3. Set `CRYSTALBOT_PERSONAL_TERMS` to a JSON array of additional terms to check.
 
-Run `npm run check`, `npm test`, and `npm run build`. `npm pack` runs a privacy scan on the package before producing it. To include additional personal markers in that scan, set `CRYSTALBOT_PERSONAL_TERMS` to a JSON array of terms. This repository is private and is not configured for publication.
+</details>
