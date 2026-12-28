@@ -36,8 +36,8 @@
     ],
     "screenshots": [
       "./screenshots/kyoto.jpg",
-      "./screenshots/threads.jpg",
-      "./screenshots/portraits.jpg"
+      "./screenshots/reading.jpg",
+      "./screenshots/window-guide.jpg"
     ]
   },
   "dependencies": {
