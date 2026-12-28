@@ -27,6 +27,7 @@ vi.mock("../bots/role-avatars-app", () => ({ useRoleAvatars: () => ({ avatarFor:
 
 const idle: AvatarDotInfo = { tone: "idle", label: "Idle", color: "#9ca3af" };
 const running: AvatarDotInfo = { tone: "running", label: "Running", color: "#22a06b" };
+const workingEyePath = contourToPath(SHAPES.attentive);
 const openEyePath = contourToPath(SHAPES.neutral);
 
 function eyePaths(root: ParentNode) {
@@ -46,7 +47,8 @@ it.each(["full", "reduced", "off"] as const)("opens working and saved focused ey
   const still = render(createElement(StaticAskerAvatar, { name: "Chief", eyes: "focused" }));
 
   expect(working.container.firstElementChild?.getAttribute("data-avatar-mood")).toBe("working");
-  for (const { container } of [working, saved, explicit, still]) {
+  expect(eyePaths(working.container)).toEqual([workingEyePath, workingEyePath]);
+  for (const { container } of [saved, explicit, still]) {
     expect(eyePaths(container)).toEqual([openEyePath, openEyePath]);
   }
 });
@@ -60,7 +62,7 @@ it("animates the working gaze and settles on open eyes after an idle pose", asyn
   rerender(createElement(BotAvatarView, { ...props, dot: running }));
   const gaze = container.querySelector("[data-avatar-eye]")?.parentElement?.parentElement?.parentElement;
   await waitFor(() => {
-    expect(eyePaths(container)).toEqual([openEyePath, openEyePath]);
+    expect(eyePaths(container)).toEqual([workingEyePath, workingEyePath]);
     expect(gaze?.style.transform).toMatch(/^translate3d/);
   }, { timeout: 2000 });
 });
@@ -87,7 +89,7 @@ it("copies open eyes and the working indicator into the phone Focus dock", () =>
     const working = dock.querySelector('[data-bot="Builder"]')!;
     expect(eyePaths(container.querySelector('[data-agent="Editor"]')!)).toEqual([openEyePath, openEyePath]);
     expect(eyePaths(saved)).toEqual([openEyePath, openEyePath]);
-    expect(eyePaths(working)).toEqual([openEyePath, openEyePath]);
+    expect(eyePaths(working)).toEqual([workingEyePath, workingEyePath]);
     expect(saved.querySelectorAll("[data-fl-blink]")).toHaveLength(2);
     expect(working.querySelector(".fl-face-ring .fl-ring")).toBeTruthy();
   } finally {
@@ -107,7 +109,7 @@ it("previews activity and shows a saved focused value as the single Idle choice"
   const face = container.querySelector("[data-mood-preview]")!;
   fireEvent.change(preview, { target: { value: "working" } });
   expect(face.querySelector("[data-avatar-mood='working']")).toBeTruthy();
-  expect(eyePaths(face)).toEqual([openEyePath, openEyePath]);
+  expect(eyePaths(face)).toEqual([workingEyePath, workingEyePath]);
   fireEvent.change(preview, { target: { value: "waiting" } });
   expect(face.querySelectorAll("[data-avatar-attention-star]")).toHaveLength(2);
   fireEvent.change(preview, { target: { value: "idle" } });

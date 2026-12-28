@@ -5,6 +5,8 @@ import {
   experimental_useRpcQuery as useRpcQuery,
 } from "@get-bb/plugin-sdk/app";
 import { lazy, Suspense, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from "react";
+import { inkShadow } from "./wallpaper-palette";
+import { glassEnabled } from "./glass-contract";
 import { glassTintCss } from "./glass-tint";
 import { wallpaperContract, type GlassTint, type WallpaperSnapshot } from "./wallpaper-contract";
 import { onLoaded } from "../interface/ui-shared";
@@ -28,14 +30,45 @@ function useWallpaperStyle(needed: boolean) {
 // The dock and drawer are siblings of the pane. Follow the focused pane
 // when split, without inheriting one bot's tint into another bot's chat.
 let nextMount = 0;
-export function paintGlassTint(target: HTMLElement, tint: GlassTint | undefined) {
+export function paintGlassTint(target: HTMLElement, tint: GlassTint | undefined, hasPhoto = target.hasAttribute("data-chat-wallpaper")) {
   const id = `data-hotz-tint-${++nextMount}`;
   const pane = `[${id}]`;
   const chrome = '[data-sidebar="panel"]';
   const style = document.createElement("style");
   const dark = tint ? glassTintCss(tint, true) : "transparent";
   const light = tint ? glassTintCss(tint, false) : "transparent";
+  // The standalone companion also paints a theme backing under the tint.
+  // Override only active glass, leaving opaque fallbacks and wallpaper Boxes alone.
+  const bare = `${pane}:not([data-chat-wallpaper])`;
+  const clearPhoto = !tint?.strength && hasPhoto;
   style.textContent = `
+    ${chrome}, #focus-layout, [data-running-widget-root], body:has(${pane}:focus-within) :is(${chrome}, #focus-layout, [data-running-widget-root]) {
+      --hotz-clear-icon: ${clearPhoto ? "drop-shadow(0 0 1px black) drop-shadow(0 1px 2px black)" : "initial"};
+      --hotz-clear-shadow: ${clearPhoto ? inkShadow(true) : "initial"};
+      --hotz-clear-shadow-light: ${clearPhoto ? inkShadow(false) : "initial"};
+      --hotz-clear-base: ${clearPhoto ? "transparent" : "initial"};
+      --hotz-clear-filter: ${clearPhoto ? "brightness(1)" : "initial"};
+    }
+    ${!tint || tint.strength ? "" : `
+      html${glassEnabled("pill")} ${bare} [data-classic-glass-pill]:not([data-bot-header-center]),
+      html${glassEnabled("helpers")} ${bare} [data-classic-glass-pill][data-bot-header-center] {
+        --classic-pill-tint:transparent;
+      }
+      html${glassEnabled("composer")} ${bare}:has([data-classic-glass-header])
+        [data-app-composer-role="primary"] [data-follow-up-composer] form[data-promptbox],
+      html${glassEnabled("composer")} ${bare}:has([data-classic-glass-header])
+        [data-chief-view] [data-app-composer-role="secondary"] [data-follow-up-composer] form[data-promptbox] {
+        --glass-smoke:transparent!important;
+        background-color:transparent!important;
+        backdrop-filter:blur(var(--hotz-blur,16px)) saturate(var(--hotz-saturation,120%));
+      }
+      html${glassEnabled("replies")} ${bare}:has([data-classic-glass-header])
+        [data-scroll-landmark-id="thread-unread-divider"] + [data-timeline-row-id]
+        > [data-message-column="assistant"] > [data-sidebar-swipe-selectable] {
+        background-color:transparent!important;
+      }
+    `}
+
     ${pane}, ${chrome}, body:has(${pane}:focus-within) ${chrome} {
       --hotz-glass-tint: ${light};
     }
@@ -71,12 +104,12 @@ export function useWallpaper(name: string, anchor: HTMLElement | RefObject<HTMLE
     const root = target();
     // Callers render the sheet in the same commit, so the photo never paints unstyled.
     if (root && photo && css) return onLoaded(import("./wallpaper-paint"), paint =>
-      paint.paintWallpaper(root, photo, surface === "settings" ? "settings" : "chat"));
-  }, [anchor, surface, photo?.image, photo?.dim, photo?.boxOpacity, photo?.matchColors, photo?.seed, css]);
+      paint.paintWallpaper(root, photo, surface === "settings" ? "settings" : "chat", tint?.strength));
+  }, [anchor, surface, photo?.image, photo?.dim, photo?.boxOpacity, photo?.matchColors, photo?.seed, css, tint?.strength]);
   useLayoutEffect(() => {
     const root = pane() ?? target();
-    if (root && loaded) return paintGlassTint(root, tint);
-  }, [anchor, surface, loaded, tint?.strength, tint?.color, name]);
+    if (root && loaded) return paintGlassTint(root, tint, !!photo && !!css);
+  }, [anchor, surface, loaded, tint?.strength, tint?.color, name, !!photo, css]);
   // A palette edit or query refetch must not re-upload the photo or flash frost.
   const image = photo?.image;
   useLayoutEffect(() => {

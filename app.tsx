@@ -11,7 +11,6 @@ import { ComposerStop } from "./src/chat/composer-stop";
 import { ComposerAction } from "./src/chat/composer-action";
 import { SkillPicker } from "./src/chat/skills/skill-picker";
 import { ChatControls } from "./src/chat/chat-controls";
-import { createPortal } from "react-dom";
 import { SidebarGlass } from "./src/interface/classic-glass";
 import {
   definePluginApp,
@@ -52,8 +51,9 @@ import { ParentBoardBanner } from "./src/team/parent-board-app";
 import { AskCardsBanner } from "./src/chat/ask-cards-app";
 import { LearningCardBanner } from "./src/memory/learning-card-app";
 import { deferred, SimpleSidebarTools } from "./src/interface/simple-sidebar-tools";
+import { registerCrystalBotSettings } from "./src/settings/settings-app";
 import { BuiltInFocus } from "./src/interface/built-in-focus";
-import { BuiltInGlass } from "./src/appearance/built-in-glass";
+import { BuiltInGlass, GlassHost } from "./src/appearance/built-in-glass";
 import { SimpleRoster, TeamNameEditor, deriveRoster, requestTeamNameEdit, useLineage, useRoleContinuations, useRoles, useSimpleMode, useTeamMenu, useTeamNames } from "./src/interface/simple-mode-app";
 import { agentNameFor, teamContract } from "./src/team/team";
 import { AgentResultCard, RESULT_CARD_DIRECTIVE } from "./src/activity/result-cards-app";
@@ -997,6 +997,7 @@ function FullSidebar({ sidebar: { projects, sections, status }, threads, parentT
 }
 
 export default definePluginApp((app) => {
+  registerCrystalBotSettings(app);
   app.slots.fileOpener({ id: "website", title: "Website", extensions: ["html", "htm"], component: SitePreview });
   for (const register of [
     registerRolePageNav, registerChatView, registerAskChief,
@@ -1004,11 +1005,7 @@ export default definePluginApp((app) => {
     registerBotHeader, registerResultPanel, registerChiefLaunch,
     registerBotMentionIcons, registerRunningAgentsWidget,
   ]) register(app);
-  // Advertise compatibility only while this Team generation is mounted.
-  app.slots.experimental_appOverlay({
-    id: "glass-host",
-    component: () => createPortal(<meta name="hotz-glass-host" content="1" />, document.head),
-  });
+  app.slots.experimental_appOverlay({ id: "glass-host", component: GlassHost });
   app.slots.experimental_appOverlay({ id: "built-in-focus", component: BuiltInFocus });
   app.slots.experimental_appOverlay({ id: "built-in-glass", component: BuiltInGlass });
   app.slots.experimental_appOverlay({

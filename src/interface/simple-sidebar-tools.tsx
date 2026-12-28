@@ -1,3 +1,4 @@
+import { CRYSTALBOT_SETTINGS_PATH } from "../settings/preferences";
 import { createPortal } from "react-dom";
 import { useBotProfiles } from "../bots/bot-profile-app";
 import { useChiefLook } from "../bots/bot-look-app";
@@ -163,6 +164,7 @@ function FocusSearch({ roster, activeThreadId, close }: { roster: Roster; active
 export function SimpleSidebarTools({ roster, projectId, activeThreadId, onNavigate, children }: {
   roster: Roster; projectId: string | null; activeThreadId: string | null; onNavigate: () => void; children: (heading: ReactNode) => ReactNode;
 }) {
+  const navigate = useBbNavigate();
   const [search, setSearch] = useState("");
   const [focusSearch, setFocusSearch] = useState(false);
   const anchor = useRef<HTMLSpanElement>(null);
@@ -258,6 +260,12 @@ export function SimpleSidebarTools({ roster, projectId, activeThreadId, onNaviga
       `}</style>
       <span hidden ref={anchor} />
       {header ? createPortal(field, header) : field}
+      <button type="button" data-crystalbot-settings-open=""
+        className="mx-3 flex min-h-11 w-[calc(100%-24px)] items-center gap-2 rounded-full px-3 text-left text-sm font-medium text-muted-foreground outline-none hover:bg-sidebar-accent hover:text-sidebar-foreground focus-visible:ring-2 focus-visible:ring-sidebar-ring"
+        onClick={() => { navigate.toPluginPanel(CRYSTALBOT_SETTINGS_PATH); onNavigate(); }}>
+        <Icon name="SlidersHorizontal" className="size-4 shrink-0" aria-hidden />
+        CrystalBot settings
+      </button>
       {query ? (
         <>
           {heading}

@@ -33,7 +33,7 @@ const phone = "(pointer:coarse) and (width < 768px)";
 const tintLayer = "linear-gradient(var(--hotz-glass-tint,transparent),var(--hotz-glass-tint,transparent))";
 
 export const wallpaperStyle = `
-[data-bot-settings] > [data-wallpaper-open] {
+:is([data-bot-settings] > [data-wallpaper-open], [data-crystalbot-settings] [data-wallpaper-open]) {
   display:flex; align-items:center; gap:14px; width:100%; min-height:54px; font-size:16px;
   padding:10px 8px; border:0; border-radius:0; background:transparent; color:inherit; text-align:left; cursor:pointer;
   & img { width:42px; height:32px; object-fit:cover; border-radius:8px; margin-left:auto }
@@ -72,9 +72,10 @@ export const wallpaperStyle = `
   @supports (backdrop-filter:blur(1px)) {
     @media (prefers-reduced-transparency:no-preference) and (not (${phone})) and (forced-colors:none) {
       &:is(html.dark${glassEnabled("drawer")}${glassEnabled("sidebar")} *) [data-sidebar="panel"]:has([data-classic-sidebar]) {
-        background:color-mix(in srgb,color-mix(in srgb,var(--sidebar) 28%,black) 60%,transparent)!important;
+        text-shadow:var(--hotz-clear-shadow,none);
+        background:var(--hotz-clear-base,color-mix(in srgb,color-mix(in srgb,var(--sidebar) 28%,black) 60%,transparent))!important;
         background-image:${tintLayer}!important;
-        backdrop-filter:blur(var(--hotz-blur,5px)) saturate(var(--hotz-saturation,125%)) brightness(.77);
+        backdrop-filter:blur(var(--hotz-blur,5px)) saturate(var(--hotz-saturation,125%)) var(--hotz-clear-filter,brightness(.77));
         & [data-classic-sidebar] {
           background:linear-gradient(130deg,#ffffff08,transparent 25%,transparent 80%,#bddaff05);
           &::before { opacity:var(--hotz-glint,.62) }
@@ -82,7 +83,7 @@ export const wallpaperStyle = `
         &:has(> [data-wallpaper-lenses]) [data-classic-sidebar] {
           background-image:${tintLayer},linear-gradient(130deg,#ffffff08,transparent 25%,transparent 80%,#bddaff05);
         }
-        & > [data-wallpaper-lenses] { filter:brightness(.72) }
+        & > [data-wallpaper-lenses] { filter:var(--hotz-clear-filter,brightness(.72)) }
       }
     }
   }
@@ -116,6 +117,20 @@ export const wallpaperStyle = `
     & [data-sidebar="panel"] { background:var(--sidebar)!important; backdrop-filter:none }
   }
 }
+/* Running lives outside the pane. Keep the widget's native opaque phone
+   and accessibility fallbacks, and its existing theme when there is no photo. */
+@supports (backdrop-filter:blur(1px)) {
+  @media (prefers-reduced-transparency:no-preference) and (not (${phone})) and (forced-colors:none) {
+    html${glassEnabled("sidebar")} body:has([data-app-shell] > [data-wallpaper-art]) [data-running-widget-panel] {
+      background-color:var(--hotz-clear-base,color-mix(in srgb,var(--background) 78%,transparent));
+      &, & button { text-shadow:var(--hotz-clear-shadow-light,none) }
+    }
+    html.dark${glassEnabled("sidebar")} body:has([data-app-shell] > [data-wallpaper-art]) [data-running-widget-panel] {
+      background-color:var(--hotz-clear-base,color-mix(in srgb,color-mix(in srgb,var(--sidebar) 30%,black) 68%,transparent));
+      &, & button { text-shadow:var(--hotz-clear-shadow,none) }
+    }
+  }
+}
 /* Focus mounts the rail and its thread list outside the shell. Both use
    light ink. Keep the native controls, hover bridge and fold geometry intact. */
 body:has([data-app-shell] > [data-wallpaper-art]) #focus-layout > :is(nav, #focus-bot-threads) {
@@ -125,15 +140,17 @@ body:has([data-app-shell] > [data-wallpaper-art]) #focus-layout > :is(nav, #focu
   @supports (backdrop-filter:blur(1px)) {
     @media (prefers-reduced-transparency:no-preference) and (forced-colors:none) {
       &:is(html${glassEnabled("drawer")}${glassEnabled("sidebar")} *) {
-        background:color-mix(in srgb,black 62%,transparent);
-        backdrop-filter:blur(var(--hotz-blur,5px)) saturate(var(--hotz-saturation,125%));
+        &, & button { text-shadow:var(--hotz-clear-shadow,none) }
+        & button svg { filter:var(--hotz-clear-icon,none) }
+        background:var(--hotz-clear-base,color-mix(in srgb,black 62%,transparent));
+        backdrop-filter:blur(var(--hotz-blur,5px)) saturate(var(--hotz-saturation,125%)) var(--hotz-clear-filter,);
         box-shadow:var(--hotz-rim,inset 0 1px 1px #ffffff65,inset 0 -1px 1px #bedfff38,0 8px 22px #0003);
         &:not(:has(> [data-wallpaper-lenses])) { background-image:${tintLayer} }
         &:has(> [data-wallpaper-lenses])::after {
           content:""; position:absolute; inset:0; border-radius:inherit; pointer-events:none;
           z-index:-1; background:var(--hotz-glass-tint,transparent);
         }
-        & > [data-wallpaper-lenses] { filter:brightness(.72) }
+        & > [data-wallpaper-lenses] { filter:var(--hotz-clear-filter,brightness(.72)) }
       }
     }
   }
@@ -157,6 +174,12 @@ html [data-chat-wallpaper="settings"] {
     color:var(--wallpaper-text);
     --foreground:var(--wallpaper-text);
     --muted-foreground:var(--wallpaper-text-muted);
+  }
+  & [data-settings-jumps] {
+    --foreground:var(--wallpaper-text);
+    --background:rgb(from var(--wallpaper-surface-strong) r g b / 1);
+    --accent:color-mix(in srgb,var(--wallpaper-text) 8%,var(--background));
+    --border:var(--wallpaper-border);
   }
   @media not all and ${phone} {
     &[data-role-chat-page]:is(html${glassEnabled("newChat")} *) > div {
@@ -261,6 +284,7 @@ html [data-chat-wallpaper="chat"] {
     @media (prefers-reduced-transparency:no-preference) and (forced-colors:none) {
       & [data-classic-glass-pill]:is([data-bot-header-center],[data-bot-header-pill]) {
         backdrop-filter:blur(var(--hotz-blur,12px)) var(--wallpaper-frost-filter)!important;
+        text-shadow:var(--wallpaper-ink-shadow,none);
         background-color:var(--wallpaper-glass-base)!important;
       }
     }
@@ -426,6 +450,7 @@ html [data-chat-wallpaper="chat"][data-wallpaper-boxes="clear"] :is([data-thread
         /* Only these surfaces have a protected backdrop. The solid layer
            below still forces full alpha for disabled surfaces. */
         &:is([data-chat-wallpaper][data-wallpaper-ink] *, [data-wallpaper-preview][data-wallpaper-has-photo] *) {
+          text-shadow:var(--wallpaper-ink-shadow,var(--wallpaper-text-shadow));
           --wallpaper-surface:var(--wallpaper-glass-base);
           --wallpaper-surface-user:var(--wallpaper-glass-user);
           --wallpaper-surface-strong:var(--wallpaper-glass-strong);

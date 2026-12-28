@@ -96,7 +96,7 @@ export function BotLookSection({ name, shape, eyes, eyeColor, color }: {
       </div>
       <div>
         <h2 className="mb-1 text-[13px] font-medium text-muted-foreground">Resting expression</h2>
-        <p className="mb-2 text-xs text-muted-foreground">Automatic lets your bot smile after success and doze when idle.{" "}
+        <p className="mb-2 text-xs text-muted-foreground">Automatic lets your bot focus while working, smile after success and doze when idle.{" "}
           Pick another face to change only how it rests.</p>
         {customAvatar && <p className="mb-2 text-xs font-medium">Your custom image stays as it is. To see these expressions, switch back to the bot in Change avatar.</p>}
         <div className="grid grid-cols-3 gap-2 sm:grid-cols-4" role="group" aria-label="Resting expression">

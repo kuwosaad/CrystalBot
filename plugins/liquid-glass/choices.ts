@@ -10,7 +10,7 @@ export const choices = {
   helpers: "Bot name with helpers",
   composer: "Message box",
   notice: "Busy notices",
-  profile: "Bot settings",
+  profile: "Settings panels",
   history: "Chat history",
   newChat: "New chat",
   harness: "Harness choices",

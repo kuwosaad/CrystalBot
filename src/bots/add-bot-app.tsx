@@ -165,9 +165,9 @@ function TitanMemorySwitch({ enabled, onChange, status, loading }: {
   );
 }
 
-export function BotDefaults({ role, expectedRoleId, execution, titanPrivate }: { role: string; expectedRoleId: string; execution?: RoleExecution; titanPrivate: boolean }) {
+export function BotDefaults({ role, expectedRoleId, execution, titanPrivate }: { role: string; expectedRoleId: string; execution?: RoleExecution; titanPrivate?: boolean }) {
   const update = useRpcMutation({ contract: botDefaultsContract, method: "updateBot" });
-  const titan = useRpcQuery({ contract: botDefaultsContract, method: "titanStatus", input: null });
+  const titan = useRpcQuery({ contract: botDefaultsContract, method: "titanStatus", input: null, enabled: titanPrivate !== undefined });
   const action = useAsyncAction("");
   const [draft, setDraft] = useState<RoleExecution | null>();
   const [privacy, setPrivacy] = useState<boolean>();
@@ -195,7 +195,7 @@ export function BotDefaults({ role, expectedRoleId, execution, titanPrivate }: {
       <BotExecutionFields projectId={null} providerId={choice?.providerId ?? ""} model={choice?.model ?? ""}
         onProvider={(providerId) => setDraft(providerId ? { providerId } : null)}
         onModel={(model) => choice && setDraft(model ? { ...choice, model } : { providerId: choice.providerId })} />
-      <TitanMemorySwitch
+      {titanPrivate !== undefined && <TitanMemorySwitch
         enabled={!(privacy ?? titanPrivate)}
         status={titan.data}
         loading={!titan.data && !titan.error}
@@ -204,7 +204,7 @@ export function BotDefaults({ role, expectedRoleId, execution, titanPrivate }: {
           action.setError("");
           setPrivacy(!nextEnabled);
         }}
-      />
+      />}
       <ShowStepsSwitch role={role} />
       <p className="text-xs text-muted-foreground">Existing chats keep their model.</p>
       {saved && !dirty && <p role="status" className="text-xs text-muted-foreground">Settings saved</p>}

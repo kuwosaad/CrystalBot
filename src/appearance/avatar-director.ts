@@ -1,26 +1,15 @@
 import {
-  contourToPath, contoursForExpression, defaultExpressionForMood, nextRandom, pair, SHAPES, SHAPE_WORRIED_R,
-  type AvatarController, type AvatarMood, type EyeContour, type EyePose, type MicroAction,
+  contourToPath, contoursForExpression, defaultExpressionForMood, nextRandom, WAITING_EYES, WORK_SIDEWAYS_EYES,
+  type AvatarController, type EyeContour, type EyePose, type MicroAction,
 } from "./avatar-motion";
 
-const MICRO_WEIGHTS: Record<AvatarMood, readonly [MicroAction, number][]> = {
-  working: [["scan", 32], ["dart", 26], ["thinkRoll", 22], ["curious", 12], ["sideways", 8]],
-  waiting: [["wide", 34], ["curious", 24], ["neighbor", 18], ["glance", 14], ["shake", 10]],
-  done: [["nod", 32], ["sparkle", 24], ["wink", 20], ["glance", 14], ["neighbor", 10]],
-  error: [["none", 46], ["worried", 30], ["shake", 24]],
-  idle: [["glance", 26], ["neighbor", 22], ["curious", 15], ["sideways", 13], ["sleepy", 11], ["wink", 8], ["sparkle", 5]],
-};
-const FIXED_MICRO_MS: Partial<Record<MicroAction, number>> = { nod: 540, shake: 440, wink: 480, sparkle: 1150, thinkRoll: 1250, dart: 1350 };
-const DART_POINTS: readonly [number, number][] = [[-1.85, -0.35], [1.75, 0.2], [-0.95, 0.45], [1.25, -0.45]];
+const WORK_BEATS = ["thinkRoll", "curious", "sideways"] as const;
+const IDLE_BEATS = ["curious", "sideways", "wink"] as const;
 
-function pickWeighted<T>(rng: { seed: number }, items: readonly [T, number][]): T {
-  const total = items.reduce((sum, [, weight]) => sum + weight, 0);
-  let roll = nextRandom(rng) * total;
-  for (const [value, weight] of items) {
-    roll -= weight;
-    if (roll <= 0) return value;
-  }
-  return items[items.length - 1][0];
+function nextWorkBeat(ctrl: AvatarController): MicroAction {
+  if (ctrl.workBeats.length === 0) ctrl.workBeats.push(...WORK_BEATS);
+  const index = Math.floor(nextRandom(ctrl.rng) * ctrl.workBeats.length);
+  return ctrl.workBeats.splice(index, 1)[0];
 }
 
 const POINTER_IDLE_MS = 2400;
@@ -30,10 +19,6 @@ function computeBreath(ctrl: AvatarController, seconds: number, napping: boolean
   if (napping) {
     const wave = Math.sin((seconds * Math.PI * 2) / (ctrl.breathPeriod * 1.45) + ctrl.phase);
     return [wave * 0.5 + 0.4, 0.992 + wave * 0.016];
-  }
-  if (ctrl.mood === "working") {
-    const bob = seconds * 4.4 + ctrl.phase;
-    return [Math.sin(bob) * 0.95, 1.008 + Math.sin(bob * 0.5) * 0.012];
   }
   const period = ctrl.mood === "error" ? ctrl.breathPeriod * 1.25 : ctrl.breathPeriod;
   const wave = Math.sin((seconds * Math.PI * 2) / period + ctrl.phase);
@@ -48,10 +33,9 @@ function computeBreath(ctrl: AvatarController, seconds: number, napping: boolean
 
 function resolveTargetPose(ctrl: AvatarController, activeMicro: MicroAction): EyePose {
   if (ctrl.expressionOverride) return contoursForExpression(ctrl.expressionOverride, ctrl.winkRight);
-  // Gaze can still scan, but a random wink or squint must not hide the task state.
-  if (!ctrl.restingEyes && ctrl.mood !== "idle") return contoursForExpression(defaultExpressionForMood(ctrl.mood));
-  if (activeMicro === "worried") return pair(SHAPES.worriedL, SHAPE_WORRIED_R);
-  if (activeMicro === "wink" || activeMicro === "sparkle" || activeMicro === "curious" || activeMicro === "sleepy" || activeMicro === "sideways" || activeMicro === "wide") {
+  if (ctrl.mood === "waiting") return WAITING_EYES;
+  if (ctrl.mood === "working" && activeMicro === "sideways") return WORK_SIDEWAYS_EYES;
+  if (activeMicro === "wink" || activeMicro === "curious" || activeMicro === "sideways") {
     return contoursForExpression(activeMicro, ctrl.winkRight);
   }
   return contoursForExpression(defaultExpressionForMood(ctrl.mood, ctrl.restingEyes), ctrl.winkRight);
@@ -119,7 +103,6 @@ class AvatarDirector {
   private stepAll(now: number, dt: number) {
     const pointerActive = now - this.pointerMovedAt < POINTER_IDLE_MS;
     const smooth = (rate: number) => 1 - Math.exp(-rate * dt);
-    const all = this.controllers.size > 1 ? Array.from(this.controllers) : null;
 
     for (const ctrl of this.controllers) {
       const { root, body, gaze, leftEye, rightEye, leftPath, rightPath, sparkle, error, halo } = ctrl.els;
@@ -137,32 +120,21 @@ class AvatarDirector {
       ctrl.curHover += ((ctrl.hovered ? 1 : 0) - ctrl.curHover) * smooth(14);
       ctrl.curPress += ((ctrl.pressed ? 1 : 0) - ctrl.curPress) * smooth(24);
 
-      if (!ctrl.expressionOverride && now >= ctrl.nextMicroAt) {
-        const action = pickWeighted(ctrl.rng, MICRO_WEIGHTS[ctrl.mood]);
+      const reacting = !ctrl.expressionOverride && now < ctrl.reactionUntil;
+      const working = ctrl.mood === "working";
+      if (!reacting && !ctrl.expressionOverride && (working || ctrl.mood === "idle") && now >= ctrl.nextMicroAt) {
+        const action = working ? nextWorkBeat(ctrl) : IDLE_BEATS[Math.floor(nextRandom(ctrl.rng) * IDLE_BEATS.length)];
         ctrl.microAction = action;
-        ctrl.microStartAt = now;
         if (action === "wink" && ctrl.restingEyes !== "wink") ctrl.winkRight = nextRandom(ctrl.rng) > 0.5;
-        ctrl.neighborTarget = null;
-        if (action === "nod") ctrl.nodStartAt = now;
-        if (action === "shake") ctrl.shakeStartAt = now;
-        if (action === "neighbor" && all) {
-          const others = all.filter((other) => other !== ctrl);
-          if (others.length > 0) ctrl.neighborTarget = others[Math.floor(nextRandom(ctrl.rng) * others.length)];
-          ctrl.microUntil = now + 1150 + nextRandom(ctrl.rng) * 900;
-        } else if (action === "sideways") {
-          ctrl.targetOffsetX = (nextRandom(ctrl.rng) > 0.5 ? 1 : -1) * 1.95;
-          ctrl.targetOffsetY = 0.1;
-          ctrl.microUntil = now + 1100 + nextRandom(ctrl.rng) * 850;
-        } else if (action === "glance") {
-          ctrl.targetOffsetX = (nextRandom(ctrl.rng) * 2 - 1) * 1.75;
-          ctrl.targetOffsetY = (nextRandom(ctrl.rng) * 2 - 1) * 1.05;
-          ctrl.microUntil = now + 950 + nextRandom(ctrl.rng) * 900;
-        } else {
-          ctrl.microUntil = now + (FIXED_MICRO_MS[action] ?? 1100 + nextRandom(ctrl.rng) * 1100);
+        if (action === "sideways") {
+          ctrl.targetOffsetX = (nextRandom(ctrl.rng) > 0.5 ? 1 : -1) * (working ? 3.8 : 2.6);
         }
-        ctrl.nextMicroAt = ctrl.microUntil + 1600 + nextRandom(ctrl.rng) * 2800;
+        ctrl.microUntil = now + (working ? 1550 + nextRandom(ctrl.rng) * 350 : action === "wink" ? 500 : 1100);
+        // Give every work beat time to settle, then leave space before the next one.
+        const gap = working && ctrl.workBeats.length > 0 ? 2000 : ctrl.mood === "idle" && ctrl.restingEyes ? 9000 : 4700;
+        ctrl.nextMicroAt = ctrl.microUntil + gap + nextRandom(ctrl.rng) * (working ? 1200 : 4500);
       }
-      const activeMicro: MicroAction = !ctrl.expressionOverride && now < ctrl.microUntil ? ctrl.microAction : "none";
+      const activeMicro: MicroAction = !reacting && !ctrl.expressionOverride && now < ctrl.microUntil ? ctrl.microAction : "none";
 
       let tapLift = 0;
       let bodyScaleX = 1;
@@ -207,50 +179,38 @@ class AvatarDirector {
         targetGazeY = 0.05;
       } else if (ctrl.expressionOverride === "nap") {
         targetGazeY = 0.5;
-      } else if (pointerActive && ctrl.mood !== "done" && !ctrl.expressionOverride) {
+      } else if (activeMicro === "thinkRoll") {
+        targetGazeY = -3.4;
+      } else if (activeMicro === "curious") {
+        targetGazeY = -0.5;
+      } else if (activeMicro === "sideways") {
+        targetGazeX = ctrl.targetOffsetX;
+      } else if (pointerActive && (reacting || (ctrl.mood === "idle" && activeMicro === "none")) && !ctrl.expressionOverride) {
         const dx = this.pointerX - ctrl.centerX;
         const dy = this.pointerY - ctrl.centerY;
         const dist = Math.hypot(dx, dy);
         if (dist > 1) {
-          const factor = Math.min(1, dist / 190) * (ctrl.mood === "error" ? 0.45 : ctrl.mood === "working" ? 0.65 : 1);
+          const factor = Math.min(1, dist / 190);
           const angle = Math.atan2(dy, dx);
           targetGazeX = Math.cos(angle) * 2.05 * factor;
           targetGazeY = Math.sin(angle) * 1.45 * factor;
         }
-        if (ctrl.mood === "waiting") targetGazeY = Math.min(targetGazeY, -0.55);
-      } else if (activeMicro === "thinkRoll") {
-        const progress = Math.min(1, (now - ctrl.microStartAt) / 1250);
-        targetGazeX = -Math.cos(progress * Math.PI) * 1.45;
-        targetGazeY = -Math.sin(progress * Math.PI) * 1.65 - 0.25;
-      } else if (activeMicro === "dart") {
-        [targetGazeX, targetGazeY] = DART_POINTS[Math.floor((now - ctrl.microStartAt) / 340) % 4];
-      } else if (activeMicro === "neighbor" && ctrl.neighborTarget) {
-        const angle = Math.atan2(ctrl.neighborTarget.centerY - ctrl.centerY, ctrl.neighborTarget.centerX - ctrl.centerX);
-        targetGazeX = Math.cos(angle) * 1.95;
-        targetGazeY = Math.sin(angle) * 1.15;
-      } else if (activeMicro === "sideways" || activeMicro === "glance") {
-        targetGazeX = ctrl.targetOffsetX;
-        targetGazeY = ctrl.targetOffsetY;
-      } else if (ctrl.mood === "working") {
-        targetGazeX = Math.sin(seconds * 1.65 + ctrl.phase) * 1.4;
-        targetGazeY = 0.25 + Math.cos(seconds * 0.95 + ctrl.phase) * 0.2;
       } else if (ctrl.mood === "waiting") {
         targetGazeX = Math.sin(seconds * 0.75 + ctrl.phase) * 0.55;
-        targetGazeY = -1.15;
       } else if (ctrl.mood === "error") {
         targetGazeY = 0.45;
       } else if (ctrl.mood === "done") {
         targetGazeY = -0.35;
       }
 
-      const gazeSmooth = smooth(pointerActive ? 12 : activeMicro === "dart" ? 18 : 7);
+      const gazeSmooth = smooth(reacting ? 12 : 8);
       ctrl.curGazeX += (targetGazeX - ctrl.curGazeX) * gazeSmooth;
       ctrl.curGazeY += (targetGazeY - ctrl.curGazeY) * gazeSmooth;
       gaze.style.transform = `translate3d(${ctrl.curGazeX.toFixed(3)}px, ${ctrl.curGazeY.toFixed(3)}px, 0px)`;
 
-      const pose = resolveTargetPose(ctrl, activeMicro);
+      const pose = reacting ? contoursForExpression("wide") : resolveTargetPose(ctrl, activeMicro);
       let blinkFactor = 1;
-      const canBlink = pose.overlay === "none" && ctrl.expressionOverride !== "nap" && ctrl.expressionOverride !== "happy" && ctrl.mood !== "done" && activeMicro !== "wink";
+      const canBlink = !reacting && pose.overlay === "none" && ctrl.expressionOverride !== "nap" && ctrl.expressionOverride !== "sleepy" && ctrl.expressionOverride !== "happy" && ctrl.mood !== "done" && activeMicro !== "wink";
       if (canBlink) {
         if (now >= ctrl.nextBlinkAt) {
           ctrl.blinkStartAt = now;

@@ -1,10 +1,10 @@
+import { focusPreferenceAttribute, focusPreferenceEvent, focusPreferenceStorage } from "./preference"
 import { type Chat, chatDetails, groupChats, helperSummary, isExpanded, isWorking } from "./history"
 import { sidebarFold } from "./fold"
 import { styles } from "./style"
 
 // Team pauses its SVG director inside a closed phone drawer. Its expression
-// still changes. Use the static eye outlines from Team's avatar-motion.tsx
-// there, leaving timing, mood, colour and catchlights to the native avatar.
+// still changes. Older Team versions did not expose static eye outlines.
 const phoneLids = new Map([
   ["neutral", "M 0.00 -5.20 C 2.04 -5.20 3.70 -2.87 3.70 0.00 C 3.70 2.87 2.04 5.20 0.00 5.20 C -2.04 5.20 -3.70 2.87 -3.70 0.00 C -3.70 -2.87 -2.04 -5.20 0.00 -5.20 Z"],
   ["sleepy", "M 0.00 -0.38 C 2.33 -0.38 3.38 0.22 3.38 1.35 C 3.38 3.00 2.03 4.13 0.00 4.13 C -2.03 4.13 -3.38 3.00 -3.38 1.35 C -3.38 0.22 -2.33 -0.38 0.00 -0.38 Z"],
@@ -126,7 +126,11 @@ export function mountFocus({ signal }: { signal: AbortSignal }) {
     shell?.removeAttribute("data-fl-motion")
     shell?.removeAttribute("data-fl-mode")
   }
-  let focused = true,
+  function savedFocus() {
+    try { return localStorage.getItem(focusPreferenceStorage) !== "off" }
+    catch { return true }
+  }
+  let focused = savedFocus(),
     expanded = false,
     pinned = false,
     keyboardDrawer = false
@@ -236,14 +240,16 @@ export function mountFocus({ signal }: { signal: AbortSignal }) {
     drawer.hidden = true
     drawer.replaceChildren()
   }
-  function toggle(on: boolean) {
+  function toggle(on: boolean, moveFocus = true) {
+    try { localStorage.setItem(focusPreferenceStorage, on ? "on" : "off") } catch {}
+    root.setAttribute(focusPreferenceAttribute, String(on))
     hide()
     clearSearch()
     focused = on
     expanded = false
     if (mobile.matches && panel()?.dataset.state === "open") trigger()?.click()
     sync()
-    if (!mobile.matches) {
+    if (moveFocus && !mobile.matches) {
       const next = on
         ? find('[aria-current="page"]', bots) || expandButton
         : find('[data-classic-sidebar] [aria-current="page"]', panel() || document) ||
@@ -841,9 +847,12 @@ export function mountFocus({ signal }: { signal: AbortSignal }) {
       }
       el.ariaCurrent = link?.ariaCurrent || null
       const expression = avatar?.dataset.avatarExpression
+      const autoWork = !!avatar?.hasAttribute("data-avatar-auto-work")
+      const asking = avatar?.dataset.avatarMood === "waiting"
       const shine = face?.querySelector("[data-avatar-catchlights]")?.getAttribute("opacity")
       const visual = JSON.stringify([
         expression,
+        autoWork,
         shine,
         face?.getAttribute("src"),
         avatar?.dataset.avatarMood,
@@ -889,14 +898,24 @@ export function mountFocus({ signal }: { signal: AbortSignal }) {
           })
           if (mobile.matches && avatar?.dataset.avatarMotion === "full") {
             const lid = phoneLids.get(expression === "focused" ? "neutral" : expression ?? "")
+            const gaze = copy.querySelector<SVGGElement>("[data-avatar-gaze]")
+            if (gaze && autoWork) {
+              gaze.dataset.flWorkGaze = ""
+              gaze.style.animationDelay = -(rows.indexOf(row) * 1.7) + "s"
+            }
             for (const eye of Array.from(copy.querySelectorAll("[data-avatar-eye]"))) {
-              if (lid) eye.setAttribute("d", lid)
+              const resting = expression === "focused" ? lid : eye.getAttribute("data-avatar-eye-rest") ?? lid
+              if (resting) eye.setAttribute("d", resting)
               const group = eye.parentElement
               if (!group) continue
               // A drawer closed mid-blink can retain the director's overrides.
               group.style.removeProperty("--bb-lid-fill")
               group.style.removeProperty("--bb-glint-opacity")
               if (expression === "nap" || (expression === "sleepy" && shine === "0")) {
+                group.style.transform = "none"
+                continue
+              }
+              if (expression === "happy" || expression === "sparkle") {
                 group.style.transform = "none"
                 continue
               }
@@ -910,13 +929,13 @@ export function mountFocus({ signal }: { signal: AbortSignal }) {
           const ring = document.createElement("span")
           ring.ariaHidden = "true"
           ring.className = "fl-face-ring"
-          ring.append(turnRing(document.createElement("i"), avatar?.dataset.avatarMood === "waiting" || dot?.dataset.trailingDot === "needsYou", hasResult))
+          ring.append(turnRing(document.createElement("i"), asking || dot?.dataset.trailingDot === "needsYou", hasResult))
           el.append(ring)
         }
-        else if (dot?.style.backgroundColor) {
+        else if (asking || dot?.style.backgroundColor) {
           const indicator = document.createElement("span")
           indicator.ariaHidden = "true"
-          indicator.dataset.faceDot = dot.dataset.trailingDot ?? ""
+          indicator.dataset.faceDot = asking ? "needsYou" : dot?.dataset.trailingDot ?? ""
           // The working ring's footprint, so a finished bot stays as easy to spot as a busy one.
           Object.assign(indicator.style, {
             position: "absolute",
@@ -927,7 +946,7 @@ export function mountFocus({ signal }: { signal: AbortSignal }) {
             height: "14px",
             borderRadius: "50%",
             border: "2px solid var(--sidebar,var(--background))",
-            backgroundColor: dot.style.backgroundColor,
+            backgroundColor: asking ? "var(--amber,#e08a00)" : dot?.style.backgroundColor,
           })
           el.append(indicator)
         }
@@ -1120,6 +1139,7 @@ export function mountFocus({ signal }: { signal: AbortSignal }) {
               "aria-hidden",
               "aria-current",
               "data-avatar-expression",
+              "data-avatar-auto-work",
               "opacity",
               "data-avatar-mood",
               "data-avatar-motion",
@@ -1257,6 +1277,14 @@ export function mountFocus({ signal }: { signal: AbortSignal }) {
     },
     { signal },
   )
+  root.setAttribute(focusPreferenceAttribute, String(focused))
+  root.addEventListener(focusPreferenceEvent, event => {
+    const enabled = (event as CustomEvent<unknown>).detail
+    if (typeof enabled === "boolean" && enabled !== focused) toggle(enabled, false)
+  }, { signal })
+  window.addEventListener("storage", event => {
+    if (event.key === focusPreferenceStorage && savedFocus() !== focused) toggle(savedFocus(), false)
+  }, { signal })
   sync()
   return () => {
     hoverFace(null)

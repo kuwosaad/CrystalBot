@@ -79,6 +79,7 @@ export function WallpaperEditor({ name, initial, onSave, onClose }: WallpaperEdi
       const photo = await prepareWallpaper(file);
       if (generation.current !== request) return;
       setExplicitClear(false);
+      setSharePhoto(false);
       setDraft((previous) => ({ ...photo, dim: previous?.dim ?? 35, matchColors: previous?.matchColors ?? true, ...(previous?.boxOpacity !== undefined && { boxOpacity: previous.boxOpacity }) }));
     } catch (cause) {
       if (generation.current === request) setError(cause instanceof Error ? cause.message : "This photo couldn't open. Try another JPEG, PNG or WebP photo.");
@@ -90,10 +91,11 @@ export function WallpaperEditor({ name, initial, onSave, onClose }: WallpaperEdi
   const photoModified = explicitClear || draft?.image !== initial.wallpaper?.image ||
     draft?.dim !== initial.wallpaper?.dim || draft?.matchColors !== initial.wallpaper?.matchColors ||
     draft?.boxOpacity !== initial.wallpaper?.boxOpacity;
-  const tintChanged = (tintTouched && scope === "all") || tint.strength !== initialTint.strength || tint.color !== initialTint.color;
+  const tintChanged = (tintTouched && (scope === "all" || !initial.tint)) || tint.strength !== initialTint.strength || tint.color !== initialTint.color;
   // Tint-only edits never propagate or replace photos on another scope.
-  const sendsPhoto = photoModified || (scope === "all" && sharePhoto && !!draft);
-  const doneDisabled = preparing || saving || (sendsPhoto && imageFailed) || (scope === "all" && !sendsPhoto && !tintChanged);
+  const needsCopy = scope === "all" && draft && photoModified && !sharePhoto;
+  const sendsPhoto = scope === "bot" ? photoModified : explicitClear || (sharePhoto && !!draft);
+  const doneDisabled = !!needsCopy || preparing || saving || (sendsPhoto && imageFailed) || (scope === "all" && !sendsPhoto && !tintChanged);
 
   async function save() {
     if (savingRef.current || preparing || doneDisabled) return;
@@ -132,6 +134,7 @@ export function WallpaperEditor({ name, initial, onSave, onClose }: WallpaperEdi
 
   const palette = wallpaperPalette(draft?.seed, {
     mode: document.documentElement.classList.contains("dark") ? "dark" : "light",
+    tintStrength: tint.strength,
     match: draft?.matchColors ?? true, dim: draft?.dim ?? 35, boxOpacity: draft?.boxOpacity, photo: middle && middle.image === draft?.image ? middle.rgb : undefined,
     reducedTransparency: typeof matchMedia === "function" && matchMedia("(prefers-reduced-transparency: reduce)").matches,
   });
@@ -184,10 +187,21 @@ export function WallpaperEditor({ name, initial, onSave, onClose }: WallpaperEdi
         <div data-wallpaper-line=""><label htmlFor={dimId}>Dim</label><output htmlFor={dimId}>{draft?.dim ?? 35}%</output></div>
         <input id={dimId} type="range" min={0} max={100} step={1} value={draft?.dim ?? 35} disabled={!draft || busy} onChange={(event) => setDraft((value) => value && ({ ...value, dim: Number(event.target.value) }))} />
       </div>
+      <div data-tint-looks="" role="group" aria-label="Glass looks">
+        {([["Clear", 0, 0], ["Soft", 25, 35], ["Rich", 60, 75]] as const).map(([label, strength, opacity]) =>
+          <button key={label} type="button" disabled={busy} aria-pressed={tint.strength === strength && (!draft || boxValue === opacity)}
+            onClick={() => {
+              setSharePhoto(false);
+              setDraft(previous => previous && withBoxOpacity(previous, opacity));
+              setTint(previous => ({ ...previous, strength }));
+              setTintTouched(true);
+            }}>{label}</button>)}
+      </div>
       <div data-wallpaper-dim="">
-        <div data-wallpaper-line=""><label htmlFor={boxesId}>Boxes</label><output htmlFor={boxesId}>{boxValue === 0 ? "Clear" : boxValue >= 100 ? "Solid" : `${boxValue}%`}</output></div>
+        <div data-wallpaper-line=""><label htmlFor={boxesId}>Glass opacity</label><output htmlFor={boxesId}>{boxValue === 0 ? "Clear" : boxValue >= 100 ? "Solid" : `${boxValue}%`}</output></div>
         <input id={boxesId} type="range" min={0} max={100} step={5} value={boxValue} disabled={!draft || busy} onChange={(event) => setDraft((value) => value && withBoxOpacity(value, Number(event.target.value)))} />
       </div>
+      <p data-wallpaper-help="">{draft ? "Glass opacity controls how much of the photo shows through. Glass tint adds colour. Clear turns both down to zero." : "Without a photo, these looks change only the tint."}</p>
       <div data-wallpaper-tint="">
         <div data-wallpaper-tint-head="">
           <label htmlFor={tintId}>Glass tint</label>
@@ -240,12 +254,13 @@ export function WallpaperEditor({ name, initial, onSave, onClose }: WallpaperEdi
         </div>
       </div>
       <div data-wallpaper-line=""><label htmlFor={scopeId}>Apply to</label><select id={scopeId} value={scope} disabled={busy} onChange={(event) => { setSharePhoto(false); setScope(event.target.value as "bot" | "all"); }}><option value="bot">{name} only</option><option value="all">All bots</option></select></div>
-      {scope === "all" && draft && !photoModified && <label data-wallpaper-line="">
+      {scope === "all" && draft && <label data-wallpaper-line="">
         <span>Copy this wallpaper to all bots</span>
         <input type="checkbox" role="switch" checked={sharePhoto} disabled={busy}
           onChange={(event) => setSharePhoto(event.target.checked)} />
       </label>}
-      {scope === "all" && (sendsPhoto || tintChanged) && !explicitClear && <p data-wallpaper-help="">{scopeHelp}</p>}
+      {needsCopy && <p data-wallpaper-help="">Glass opacity is saved with the photo. Choose this bot only or confirm copying the photo to all bots.</p>}
+      {!needsCopy && scope === "all" && (sendsPhoto || tintChanged) && !explicitClear && <p data-wallpaper-help="">{scopeHelp}</p>}
       {(draft || (scope === "all" && !explicitClear)) && <button type="button" data-wallpaper-remove="" disabled={busy} onClick={() => { setDraft(null); setExplicitClear(true); setError(""); }}>{scope === "all" ? "Remove wallpaper from all bots" : "Remove wallpaper"}</button>}
       {scope === "all" && !draft && explicitClear && <p data-wallpaper-help="">Press Done to remove the wallpaper from every bot.</p>}
 
@@ -269,10 +284,11 @@ const editorStyles = `
 [data-wallpaper-preview-note] { position:absolute; bottom:16px; left:24px; right:24px; width:fit-content; max-width:calc(100% - 48px); padding:12px 16px; border:1px solid var(--wallpaper-border); border-radius:17px 17px 17px 5px; background:var(--wallpaper-surface-strong,#101c19); color:var(--wallpaper-text,#f5f7f5); font-size:14px; line-height:1.5; }
 [data-wallpaper-preview-note] span { font-size:12px; color:var(--wallpaper-text-muted,#cbd4ce); }
 [data-wallpaper-preview-note] p { margin:3px 0 0; }
-[data-wallpaper-sheet] { --inset:24px; flex:none; max-height:calc(100% - 104px); padding:0 24px max(20px,env(safe-area-inset-bottom)); overflow:auto; background:var(--wallpaper-surface-strong,#101c19); border-top:1px solid var(--wallpaper-border); border-radius:27px 27px 0 0; position:relative; margin-top:-1px; }
-[data-wallpaper-title] { position:sticky; top:0; z-index:2; display:grid; grid-template-columns:1fr auto 1fr; align-items:center; min-height:56px; padding-top:8px; gap:8px; background:rgb(from var(--wallpaper-surface-strong) r g b); margin-inline:calc(-1 * var(--inset)); padding-inline:var(--inset); }
+[data-wallpaper-sheet] { --inset:24px; flex:none; max-height:calc(100% - 104px); padding:0 24px max(20px,env(safe-area-inset-bottom)); overflow:auto; scroll-padding-block:64px 12px; background:var(--wallpaper-surface-strong,#101c19); border-top:1px solid var(--wallpaper-border); border-radius:27px 27px 0 0; position:relative; margin-top:-1px; }
+[data-wallpaper-title] { position:sticky; top:0; z-index:2; display:grid; grid-template-columns:1fr auto 1fr; align-items:center; min-height:56px; padding-block:6px; gap:8px; background:rgb(from var(--wallpaper-surface-strong) r g b / 1); margin-inline:calc(-1 * var(--inset)); padding-inline:var(--inset); }
 [data-wallpaper-title] h2 { margin:0; font-size:17px; font-weight:600; }
 [data-wallpaper-title] button { min-height:44px; padding:0 3px; background:transparent; text-align:left; font-size:14px; width:fit-content; }
+[data-wallpaper-title] button:focus-visible { outline-offset:-2px; border-radius:8px; }
 [data-wallpaper-title] [data-wallpaper-done] { justify-self:end; text-align:right; font-weight:600; color:var(--wallpaper-accent,#e5d49d); }
 [data-wallpaper-drop-hint] { margin-left:-6px; }
 @media (hover:none) { [data-wallpaper-drop-hint] { display:none } }
@@ -286,6 +302,9 @@ const editorStyles = `
 [data-wallpaper-line] input[role=switch]:checked::after { left:21px; background:var(--wallpaper-accent-text,#132017); }
 [data-wallpaper-line] output { color:var(--wallpaper-text-muted,#cbd4ce); font-variant-numeric:tabular-nums; }
 [data-wallpaper-dim] input[type=range] { display:block; width:100%; min-height:44px; margin:-8px 0 0; cursor:pointer; }
+[data-tint-looks] { display:flex; gap:8px; margin-block:6px; }
+[data-tint-looks] button { flex:1; min-height:44px; border-radius:999px; background:transparent; box-shadow:inset 0 0 0 1px var(--wallpaper-border); }
+[data-tint-looks] button[aria-pressed=true] { background:var(--wallpaper-accent); color:var(--wallpaper-accent-text); }
 [data-wallpaper-tint] { margin:2px 0 6px; }
 [data-wallpaper-tint-head] { display:flex; align-items:center; justify-content:space-between; gap:12px; min-height:44px; font-size:15px; flex-wrap:wrap; }
 [data-wallpaper-tint-head] > label { min-width:0; }
@@ -306,7 +325,7 @@ const editorStyles = `
 @supports (backdrop-filter:blur(1px)) {
   @media (prefers-reduced-transparency:no-preference) and (forced-colors:none) {
     [data-wallpaper-sample] { background-image:linear-gradient(var(--hotz-glass-tint,transparent),var(--hotz-glass-tint,transparent)); backdrop-filter:blur(var(--hotz-blur,var(--wallpaper-blur))) saturate(var(--hotz-saturation,120%)); -webkit-backdrop-filter:blur(var(--hotz-blur,var(--wallpaper-blur))) saturate(var(--hotz-saturation,120%)); box-shadow:var(--hotz-rim,inset 0 1px 1px #ffffff52,inset 0 -1px 1px #bedfff26,0 4px 18px #0002); }
-    [data-wallpaper-preview]:not([data-wallpaper-has-photo]) [data-wallpaper-sample] { background-color:color-mix(in srgb,var(--wallpaper-surface) 58%,transparent); backdrop-filter:blur(var(--hotz-blur,14px)) saturate(var(--hotz-saturation,135%)); -webkit-backdrop-filter:blur(var(--hotz-blur,14px)) saturate(var(--hotz-saturation,135%)); }
+    [data-wallpaper-preview]:not([data-wallpaper-has-photo]) [data-wallpaper-sample] { background-color:transparent; backdrop-filter:blur(var(--hotz-blur,14px)) saturate(var(--hotz-saturation,135%)); -webkit-backdrop-filter:blur(var(--hotz-blur,14px)) saturate(var(--hotz-saturation,135%)); }
   }
 }
 [data-wallpaper-line] select { max-width:65%; min-height:44px; padding:0 7px; background:var(--wallpaper-surface-strong,#101c19); color:var(--wallpaper-text-muted,#cbd4ce); border:0; border-radius:8px; text-overflow:ellipsis; }

@@ -1,7 +1,25 @@
-import { mkdtempSync, readdirSync, rmSync } from 'node:fs';
+import { readFileSync, lstatSync, mkdtempSync, readdirSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
+const heroes = ['./screenshots/kyoto.jpg', './screenshots/reading.jpg', './screenshots/window-guide.jpg'];
+const gallery = JSON.parse(readFileSync('package.json', 'utf8')).bbMarketplace?.screenshots;
+if (!Array.isArray(gallery) || gallery.length !== heroes.length || heroes.some((path, i) => gallery[i] !== path)) {
+  throw new Error(`Expected Marketplace screenshots in order: ${heroes.join(', ')}`);
+}
+const readme = readFileSync('README.md', 'utf8');
+const images = new Set(Array.from(readme.matchAll(/!\[[^\]]*\]\((?:\.\/)?(screenshots\/[^)]+)\)/g), m => './' + m[1]));
+for (const path of gallery) {
+  if (!images.has(path)) throw new Error(`README image missing: ${path}`);
+}
+for (const path of gallery) {
+  const file = lstatSync(path, { throwIfNoEntry: false });
+  if (!file?.isFile() || !file.size) throw new Error(`Missing screenshot or empty file: ${path}`);
+  if (file.size > 2 * 1024 * 1024) throw new Error(`${path} exceeds 2 MiB`);
+}
+console.log('Marketplace screenshots:', gallery.join(', '));
+if (process.argv.includes('--visual-only')) process.exit(0);
+
 const tmp = mkdtempSync(join(tmpdir(), 'crystalbot-pack-'));
 try {
   const pack = spawnSync('npm', ['pack', '--ignore-scripts', '--pack-destination', tmp, '--json'], { encoding: 'utf8' });

@@ -32,15 +32,15 @@ The whole morning fits in one reply, from the first espresso to a long lunch wit
 
 ## Make it yours
 
-Pick a wallpaper for the whole team or give each bot its own view. Adjust the **Liquid Glass** tint and transparency to let the scenery show through.
+Open **CrystalBot settings** from the bot sidebar. Scroll through General and Bots on one page or jump straight to either section. Under **General**, turn Glass on or off and choose where it appears. Under **Bots**, pick a bot and open **Wallpaper**. Try **Clear**, **Soft**, or **Rich**, adjust tint and opacity, then choose **Done**. With a photo, **Clear** sets both tint and opacity to 0%. Without a photo, the presets change only the tint.
 
-Choose a shape, eye color, and expression in **Advanced**, or open **Change avatar** to upload an anime portrait of your own.
+Bots keep their eyes open as their expressions change. On a bot’s profile, choose a shape, eye color, and expression in **Advanced**, or open **Change avatar** to upload an anime portrait of your own.
 
 [![Change avatar with a collection of custom characters against an orange sunset](screenshots/portraits.jpg)](screenshots/portraits.jpg)
 
 [Explore the gallery](screenshots/README.md) · [Bot shapes](screenshots/shapes.jpg) · [Glass settings](screenshots/blue.jpg)
 
-*Captured in BB with a scripted example team. The snow and rainy window scenes preview the upcoming clear glass update. The wallpapers, portraits, and AppleGothic font are personal touches you can add separately.*
+*Captured in BB with a scripted example team. The snow and rainy window scenes show the included Clear preset. The wallpapers, portraits, and AppleGothic font are personal touches you can add separately.*
 
 ## Install CrystalBot
 

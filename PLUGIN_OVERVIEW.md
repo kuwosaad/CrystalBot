@@ -6,7 +6,7 @@ CrystalBot turns the BB sidebar into a small team. Tell Chief what you need, or 
 - **One place to look.** An amber dot means a bot is waiting for you. Blue means there is a result to read. Answer questions and approvals above the message box.
 - **Bots that work together.** Type `@` in a chat to bring in another bot. Each one works in its own thread and reports back.
 - **Your choice of model.** Continue a bot's chat on another provider and keep the earlier messages above it.
-- **Liquid Glass.** Glass surfaces are on from the start. Add a wallpaper, change the tint, or turn glass off in the plugin's settings.
+- **Glass.** Open CrystalBot settings from the bot sidebar to turn Glass on or off and choose where it appears. Under Bots, pick a bot to change its wallpaper or tint.
 
 Agents can manage the team with `bb team`. Run `bb team --help` for the commands.
 

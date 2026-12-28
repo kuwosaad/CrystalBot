@@ -7,7 +7,7 @@ import { useHoverPress, usePageVisible, onLoaded } from "../interface/ui-shared"
 export type AvatarDotTone = "needsYou" | "running" | "result" | "idle";
 export interface AvatarDotInfo { color: string; label: string; tone: AvatarDotTone; }
 export type AvatarMood = "idle" | "working" | "waiting" | "done" | "error";
-export type AvatarExpression = "neutral" | "happy" | "focused" | "wide" | "sleepy" | "sideways" | "curious" | "sparkle" | "error" | "wink" | "nap" | "loved" | "oops";
+export type AvatarExpression = "neutral" | "happy" | "thinking" | "focused" | "wide" | "sleepy" | "sideways" | "curious" | "sparkle" | "error" | "wink" | "nap" | "loved" | "oops";
 export type AvatarColorId = "pearl" | "copper" | "obsidian" | "blue" | "violet" | "emerald" | "rose" | "amber" | "cyan" | "indigo" | "teal" | "orchid" | "slate";
 export interface AvatarColorOption { id: AvatarColorId; label: string; swatch: string; }
 interface BotPalette { light: string; mid: string; dark: string; eye: string; visor: string; ring: string; }
@@ -118,15 +118,13 @@ function ovalContour(rx: number, ry: number, oy = 0): EyeContour {
   return [0, -ry + oy, kx, -ry + oy, rx, -ky + oy, rx, oy, rx, ky + oy, kx, ry + oy, 0, ry + oy, -kx, ry + oy, -rx, ky + oy, -rx, oy, -rx, -ky + oy, -kx, -ry + oy];
 }
 const scaled = (coords: readonly number[]): EyeContour => coords.map((value) => value * 1.5);
-function mirrorContour(coords: EyeContour): EyeContour {
-  const out = [-coords[0], coords[1]];
-  for (let index = coords.length - 2; index >= 2; index -= 2) out.push(-coords[index], coords[index + 1]);
-  return out;
-}
 
 export const SHAPES = {
   neutral: ovalContour(3.7, 5.2),
   wide: ovalContour(4.25, 6, -0.1),
+  attentive: [-0.45, -5.6, 0.7, -5.87, 2.35, -6.37, 2.88, -4.37,
+    4.27, -0.7, 3.02, 5.05, 0.3, 5.19, -2.03, 5.4, -3.55, 2.55, -3.4, -0.2,
+    -3.35, -3.9, -2.56, -5.05],
   sideways: ovalContour(3.7, 3.4, 0.1),
   tiny: ovalContour(0.35, 0.35, 0),
   sleepy: scaled([0, -0.25, 1.55, -0.25, 2.25, 0.15, 2.25, 0.9, 2.25, 2.0, 1.35, 2.75, 0, 2.75, -1.35, 2.75, -2.25, 2.0, -2.25, 0.9, -2.25, 0.15, -1.55, -0.25]),
@@ -136,7 +134,6 @@ export const SHAPES = {
   worriedL: scaled([0.4, -2.0, 1.65, -2.3, 2.25, -1.2, 2.25, 0.2, 2.25, 1.65, 1.3, 2.45, 0, 2.45, -1.3, 2.45, -2.25, 1.65, -2.25, 0.35, -2.25, -0.65, -1.0, -1.65]),
   loved: [0, -2.2, 2.6, -5.7, 6.1, -2.8, 3.9, 0.5, 2.7, 2.2, 1.2, 3.8, 0, 5, -1.2, 3.8, -2.7, 2.2, -3.9, 0.5, -6.1, -2.8, -2.6, -5.7],
 };
-export const SHAPE_WORRIED_R = mirrorContour(SHAPES.worriedL);
 
 export function contourToPath(coords: readonly number[]): string {
   const fmt = (index: number) => coords[index].toFixed(2);
@@ -154,6 +151,7 @@ const EXPR_POSES: Record<Exclude<AvatarExpression, "wink">, EyePose> = {
   neutral: pair(SHAPES.neutral),
   loved: pair(SHAPES.loved),
   happy: pair(SHAPES.arcUp),
+  thinking: pair(SHAPES.attentive),
   focused: pair(SHAPES.neutral), // Saved looks and explicit previews can still use this value.
   wide: pair(SHAPES.wide),
   sleepy: pair(SHAPES.sleepy),
@@ -170,14 +168,19 @@ export function contoursForExpression(expr: AvatarExpression, winkRight = false)
   return EXPR_POSES[expr] ?? EXPR_POSES.neutral;
 }
 
+// A held, open asymmetry for an actual question. The short working Curious
+// beat still uses its original squint on the right.
+export const WAITING_EYES = pair(SHAPES.wide, ovalContour(2.8, 4.25, 0.35));
+export const WORK_SIDEWAYS_EYES = pair(ovalContour(3.2, 4.55, 0.1));
+
 const MOOD_DEFAULT_EXPR: Record<Exclude<AvatarMood, "idle">, AvatarExpression> = {
-  working: "neutral", waiting: "wide", done: "happy", error: "error",
+  working: "thinking", waiting: "curious", done: "happy", error: "error",
 };
 export function defaultExpressionForMood(mood: AvatarMood, restingEyes?: RoleEyes | null): AvatarExpression {
   return mood === "idle" ? (restingEyes ?? "neutral") : MOOD_DEFAULT_EXPR[mood];
 }
 
-export type MicroAction = "none" | "glance" | "neighbor" | "curious" | "sideways" | "sleepy" | "wink" | "sparkle" | "scan" | "dart" | "thinkRoll" | "wide" | "worried" | "nod" | "shake";
+export type MicroAction = "none" | "curious" | "sideways" | "wink" | "thinkRoll";
 interface AvatarRefs {
   root: HTMLSpanElement | null;
   body: SVGGElement | null;
@@ -206,13 +209,12 @@ export interface AvatarController {
   blinkDuration: number;
   doubleBlinkQueued: boolean;
   microAction: MicroAction;
-  microStartAt: number;
+  workBeats: MicroAction[];
+  reactionUntil: number;
   microUntil: number;
   nextMicroAt: number;
   winkRight: boolean;
   targetOffsetX: number;
-  targetOffsetY: number;
-  neighborTarget: AvatarController | null;
   nodStartAt: number;
   shakeStartAt: number;
   curGazeX: number;
@@ -258,8 +260,8 @@ export interface BotAvatarViewProps extends Omit<AgentAvatarProps, "motionOverri
 const EYE_SIDES = [{ side: "left", tx: -5.6 }, { side: "right", tx: 5.6 }] as const;
 const SPARKLE_D = "M 0 -3.25 Q 0.45 -0.45 3.1 0 Q 0.45 0.45 0 3.25 Q -0.45 0.45 -3.1 0 Q -0.45 -0.45 0 -3.25 Z";
 
-function useAutomaticEyes(name: string, resting: boolean, interacting: boolean, successAt?: number) {
-  const [happy, setHappy] = useState(false);
+function useAutomaticEyes(name: string, resting: boolean, canDoze: boolean, interacting: boolean, successAt?: number) {
+  const [reaction, setReaction] = useState<{ name: string; expression: "sparkle" | "happy" }>();
   const [sleep, setSleep] = useState<"sleepy" | "nap">();
   // Ignore history on mount and never replay a result when another task interrupts it.
   const last = useRef({ name, at: successAt ?? 0 });
@@ -270,23 +272,26 @@ function useAutomaticEyes(name: string, resting: boolean, interacting: boolean, 
     const sameBot = last.current.name === name;
     if (!sameBot || fresh) last.current = { name, at };
     if (!resting || !sameBot || !fresh) {
-      setHappy(false);
+      setReaction(undefined);
       return;
     }
-    setHappy(true);
-    const timer = setTimeout(() => setHappy(false), 2000);
-    return () => clearTimeout(timer);
+    setReaction({ name, expression: "sparkle" });
+    const settle = setTimeout(() => setReaction({ name, expression: "happy" }), 620);
+    const finish = setTimeout(() => setReaction(undefined), 3600);
+    return () => { clearTimeout(settle); clearTimeout(finish); };
   }, [name, resting, successAt]);
 
-  const quiet = resting && !happy && !interacting;
+  const celebration = resting && reaction?.name === name ? reaction.expression : undefined;
+  const quiet = resting && canDoze && !celebration && !interacting;
   useEffect(() => {
     setSleep(undefined);
     if (!quiet) return;
-    const drowsy = setTimeout(() => setSleep("sleepy"), 5000);
-    const nap = setTimeout(() => setSleep("nap"), 8000);
+    const offset = hashName(name) % 4500;
+    const drowsy = setTimeout(() => setSleep("sleepy"), 25_000 + offset);
+    const nap = setTimeout(() => setSleep("nap"), 45_000 + offset);
     return () => { clearTimeout(drowsy); clearTimeout(nap); };
   }, [name, quiet]);
-  return { happy: resting && happy, sleep: quiet ? sleep : undefined };
+  return { celebration, sleep: quiet ? sleep : undefined };
 }
 
 // All avatar surfaces share one startup wait. BB mounts message columns after
@@ -352,15 +357,16 @@ export function BotAvatarView({
   const pointer = useHoverPress();
   const isHovered = externalHovered || pointer.hovered;
   const isPressed = externalPressed || pointer.pressed;
-  const automatic = !eyes && !explicitExpression && !showCustomImage && !moodOverride && !moodProp;
+  const automatic = !explicitExpression && !showCustomImage && !moodOverride && !moodProp;
   const signal = moodOverride ?? moodProp ?? moodFromDot(dot);
   const resting = automatic && (signal === "idle" || signal === "done");
-  const { happy, sleep } = useAutomaticEyes(name, resting && visible, isHovered || isPressed, successAt);
-  const mood = resting ? (happy ? "done" : "idle") : signal;
-  const expression = explicitExpression ?? sleep;
+  const { celebration, sleep } = useAutomaticEyes(name, resting, !eyes, isHovered || isPressed, successAt);
+  const mood = resting ? (celebration ? "done" : "idle") : signal;
+  const expression = explicitExpression ?? sleep ?? (celebration === "sparkle" && setting === "full" ? celebration : undefined);
   const activeExpr = expression ?? defaultExpressionForMood(mood, eyes);
   const eyeColor = activeExpr === "loved" ? "#ff4f7b" : iris.base;
-  const staticContours = contoursForExpression(activeExpr);
+  const asking = mood === "waiting" && !explicitExpression;
+  const staticContours = asking ? WAITING_EYES : contoursForExpression(activeExpr);
   const safeId = useId().replace(/[^a-zA-Z0-9_-]/g, "");
   const id = (part: string) => `bb-bot-${part}-${safeId}`;
 
@@ -373,8 +379,8 @@ export function BotAvatarView({
       els: elsRef.current, mood, restingEyes: eyes ?? null, expressionOverride: expression, hovered: isHovered, pressed: isPressed, rng,
       phase: nextRandom(rng) * Math.PI * 2, breathPeriod: 3.25 + nextRandom(rng) * 0.95,
       nextBlinkAt: now + 700 + nextRandom(rng) * 3400, blinkStartAt: -1000, blinkDuration: 205, doubleBlinkQueued: false,
-      microAction: "none", microStartAt: 0, microUntil: 0, nextMicroAt: now + 1100 + nextRandom(rng) * 2800,
-      winkRight: nextRandom(rng) > 0.5, targetOffsetX: 0, targetOffsetY: 0, neighborTarget: null,
+      microAction: "none", workBeats: [], reactionUntil: 0, microUntil: 0, nextMicroAt: now + (mood === "idle" && eyes ? 8000 : 800) + nextRandom(rng) * 1400,
+      winkRight: nextRandom(rng) > 0.5, targetOffsetX: 0,
       nodStartAt: -1000, shakeStartAt: -1000, curGazeX: 0, curGazeY: 0, curHover: 0, curPress: 0,
       curLeftContour: [...staticContours.left], curRightContour: [...staticContours.right],
       curSparkle: staticContours.overlay === "sparkle" ? 1 : 0, curError: staticContours.overlay === "error" ? 1 : 0,
@@ -382,33 +388,44 @@ export function BotAvatarView({
     };
   }
 
-  const prev = useRef({ pressed: isPressed, mood });
+  const prev = useRef({ hovered: isHovered, pressed: isPressed, mood, expression, motion });
   useEffect(() => {
     const ctrl = controllerRef.current;
     if (!ctrl) return;
     Object.assign(ctrl, { mood, restingEyes: eyes ?? null, expressionOverride: expression, hovered: isHovered, pressed: isPressed });
     if (eyes === "wink" || expression === "wink") ctrl.winkRight = false;
     const now = typeof performance !== "undefined" ? performance.now() : 0;
-    if (prev.current.mood !== mood) {
-      ctrl.microUntil = 0;
-      ctrl.nextMicroAt = now + 2200;
+    const previous = prev.current;
+    if (previous.mood !== mood || previous.expression !== expression || previous.motion !== motion) {
+      ctrl.microUntil = ctrl.reactionUntil = ctrl.tapImpulseUntil = 0;
+      ctrl.workBeats.length = 0;
+      ctrl.nextMicroAt = now + (mood === "idle" && eyes ? 8000 : 800) + nextRandom(ctrl.rng) * 1400;
       ctrl.nodStartAt = ctrl.shakeStartAt = ctrl.blinkStartAt = -1000;
-      if (motion === "full" && mood === "done") ctrl.nodStartAt = now;
-      if (motion === "full" && mood === "error") ctrl.shakeStartAt = now;
+      ctrl.doubleBlinkQueued = false;
+      if (motion === "full" && previous.mood !== mood) {
+        if (mood === "done") ctrl.nodStartAt = now;
+        if (mood === "error") ctrl.shakeStartAt = now;
+      }
     }
-    if (prev.current.pressed && !isPressed && motion === "full") {
-      ctrl.tapImpulseUntil = now + 280;
-      if (mood !== "done") { ctrl.blinkStartAt = now; ctrl.blinkDuration = 200; }
+    if (motion === "full" && !explicitExpression && (mood === "idle" || mood === "working")) {
+      const tapped = !previous.pressed && isPressed;
+      if (tapped || (!previous.hovered && isHovered)) {
+        ctrl.reactionUntil = now + (tapped ? 1000 : 800);
+        ctrl.blinkStartAt = -1000;
+        ctrl.nextBlinkAt = Math.max(ctrl.nextBlinkAt, ctrl.reactionUntil);
+      }
+      if (tapped) ctrl.tapImpulseUntil = now + 280;
     }
-    prev.current = { pressed: isPressed, mood };
-  }, [mood, eyes, expression, isHovered, isPressed, motion, showCustomImage]);
+    prev.current = { hovered: isHovered, pressed: isPressed, mood, expression, motion };
+  }, [mood, eyes, expression, explicitExpression, isHovered, isPressed, motion, showCustomImage]);
 
   // The running director reads the latest pose from ctrl. Only static faces need a redraw here.
   const staticExpression = showCustomImage || motion !== "full" ? activeExpr : null;
+  const staticAsking = staticExpression !== null && asking;
   useEffect(() => {
     const ctrl = controllerRef.current!;
     if (staticExpression) {
-      const resolved = contoursForExpression(staticExpression);
+      const resolved = staticAsking ? WAITING_EYES : contoursForExpression(staticExpression);
       if (ctrl) {
         ctrl.curLeftContour = [...resolved.left];
         ctrl.curRightContour = [...resolved.right];
@@ -421,7 +438,12 @@ export function BotAvatarView({
       leftPath?.setAttribute("d", contourToPath(resolved.left));
       rightPath?.setAttribute("d", contourToPath(resolved.right));
       for (const [el, active] of [[leftEye, resolved.overlay === "none"], [rightEye, resolved.overlay === "none"], [sparkle, resolved.overlay === "sparkle"], [error, resolved.overlay === "error"]] as const) {
-        if (el) { el.style.transform = "none"; el.style.opacity = active ? "1" : "0"; }
+        if (el) {
+          el.style.transform = "none";
+          el.style.opacity = active ? "1" : "0";
+          el.style.removeProperty("--bb-lid-fill");
+          el.style.removeProperty("--bb-glint-opacity");
+        }
       }
       if (halo) { halo.style.opacity = "0"; halo.style.transform = "scale(1)"; }
       return;
@@ -430,7 +452,7 @@ export function BotAvatarView({
       director.register(ctrl);
       return () => director.unregister(ctrl);
     });
-  }, [staticExpression, showCustomImage]);
+  }, [staticExpression, staticAsking, showCustomImage]);
 
   const fadeTransition = motion === "off" ? "none" : `opacity 180ms ${EASE}`;
   const willTransform = motion === "full" ? "transform" : undefined;
@@ -442,7 +464,7 @@ export function BotAvatarView({
   // Keep the luminous part low so both reflections sit over a deeper colour.
   const shade = hideCatchlight ? undefined : iris.shade;
   const movingShine = motion === "full" && !hideCatchlight;
-  const showStar = mood === "waiting" || activeExpr === "sparkle";
+  const showStar = asking || activeExpr === "sparkle";
 
   return (
     <span
@@ -450,6 +472,7 @@ export function BotAvatarView({
       aria-hidden="true"
       data-avatar-mood={mood}
       data-avatar-expression={activeExpr}
+      data-avatar-auto-work={mood === "working" && !explicitExpression ? "" : undefined}
       data-avatar-shape={bodyShape}
       data-avatar-eye-tone={iris.light ? "light" : "dark"}
       data-avatar-eye-color={eyeColorProp ?? "auto"}
@@ -485,13 +508,13 @@ export function BotAvatarView({
               {bodyShape === "antenna" && <g data-avatar-antenna="true"><path d="M0-12V-19" stroke={palette.light} strokeWidth="1.4" /><circle cy="-19.5" r="2.2" fill={palette.light} style={{ filter: `drop-shadow(0 0 1.2px ${palette.light})` }}>{setting === "full" && <animate attributeName="opacity" values="1;.35;1" dur="1.4s" repeatCount="indefinite" />}</circle></g>}
               <path id={id("shell")} data-avatar-shell={bodyShape} d={BODY_PATHS[bodyShape]} fill={`url(#${id("body")})`} stroke={palette.ring} strokeWidth="1" />
               <ellipse cx="0" cy="-9.5" rx="9.2" ry="4.1" fill={`url(#${id("sheen")})`} clipPath={`url(#${id("shell-clip")})`} />
-              <g ref={(node) => { elsRef.current.gaze = node; }} style={{ willChange: willTransform, filter: iris.glow }}>
+              <g data-avatar-gaze="" ref={(node) => { elsRef.current.gaze = node; }} style={{ willChange: willTransform, translate: asking ? "0.7px -2.3px" : undefined, filter: iris.glow }}>
                 {EYE_SIDES.map(({ side, tx }) => {
                   const contour = motion === "full" ? (side === "left" ? controllerRef.current!.curLeftContour : controllerRef.current!.curRightContour) : staticContours[side];
                   return (
                     <g key={side} transform={`translate(${tx} 1)`}>
                       <g ref={(node) => { elsRef.current[side === "left" ? "leftEye" : "rightEye"] = node; }} style={{ opacity: staticContours.overlay === "none" ? 1 : 0, transition: motion === "full" ? undefined : fadeTransition, willChange: willFade }}>
-                        <path id={id(side)} data-avatar-eye={side} ref={(node) => { elsRef.current[side === "left" ? "leftPath" : "rightPath"] = node; }} d={contourToPath(contour)} fill={eyeFill}
+                        <path id={id(side)} data-avatar-eye={side} data-avatar-eye-rest={contourToPath(staticContours[side])} ref={(node) => { elsRef.current[side === "left" ? "leftPath" : "rightPath"] = node; }} d={contourToPath(contour)} fill={eyeFill}
                           style={movingShine ? { color: iris.base, fill: `var(--bb-lid-fill, ${eyeFill})` } : undefined}
                           stroke={customEyes ? (activeExpr === "loved" ? "none" : iris.rim) : undefined} strokeWidth={customEyes ? "0.35" : undefined} />
                         <g clipPath={`url(#${id(`${side}-clip`)})`} data-avatar-catchlights={side} opacity={hideCatchlight ? 0 : 1}

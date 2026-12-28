@@ -44,7 +44,15 @@ body:has([data-fl-mode]){--fl-rail:58px}
 #focus-layout [data-fl-blink]{transform:none!important;transform-origin:0 0;animation:fl-blink 4.3s infinite,fl-look 7s ease-in-out infinite}
 @keyframes fl-look{0%,32%,76%,100%{translate:0 0}10%,25%{translate:1.8px -.8px}54%,68%{translate:-1.6px .5px}}
 @keyframes fl-blink{0%,45%,50%,100%{scale:1}47%{scale:1 .08}}
-@media(prefers-reduced-motion:reduce){#focus-layout [data-fl-blink]{animation:none}}
+#focus-layout [data-fl-work-gaze]{transform:none!important;animation:fl-work-gaze 15s ease-in-out infinite}
+#focus-layout [data-fl-work-gaze] [data-fl-blink]{animation-name:fl-blink}
+@keyframes fl-work-gaze{
+  0%,20%,43%,64%,92%,100%{translate:0 0}
+  25%,38%{translate:.7px -3.4px}
+  49%,59%{translate:3.8px -.5px}
+  72%,85%{translate:-3.8px -.5px}
+}
+@media(prefers-reduced-motion:reduce){#focus-layout [data-fl-blink],#focus-layout [data-fl-work-gaze]{animation:none}}
 #focus-layout .fl-bots{display:flex;flex-direction:column;overflow:auto;scrollbar-width:none;min-height:44px;gap:3px}
 #focus-layout nav button {flex:none;position:relative;width:44px;height:44px;border-radius:50%;padding:4px}
 #focus-layout button:hover,#focus-layout button:focus-visible,[data-focus-switch]:hover,#focus-layout [aria-current=page]{background:color-mix(in srgb,currentColor 11%,transparent)}
@@ -251,19 +259,19 @@ body:has([data-fl-mode]){--fl-rail:58px}
 }
 @supports (backdrop-filter:blur(1px)){
  @media (prefers-reduced-transparency:no-preference) and (forced-colors:none){
-  html:where(:has(> head > style[data-hotz-glass-v1~="sidebar"])) [data-sidebar-collapse-slot] > [data-focus-switch]::before{
+  html:where(:has(> head > style[data-hotz-glass-v1~="sidebar"]):not(:has(> head > meta[name="hotz-glass-host"][content="0"]))) [data-sidebar-collapse-slot] > [data-focus-switch]::before{
     backdrop-filter:blur(var(--hotz-blur,18px)) saturate(var(--hotz-saturation,120%))
   }
-  html:where(:has(> head > style[data-hotz-glass-v1~="sidebar"])) [data-fl-controls]{
+  html:where(:has(> head > style[data-hotz-glass-v1~="sidebar"]):not(:has(> head > meta[name="hotz-glass-host"][content="0"]))) [data-fl-controls]{
     background:color-mix(in oklab,var(--sidebar,var(--background)) 80%,transparent);
     backdrop-filter:blur(var(--hotz-blur,18px)) saturate(var(--hotz-saturation,120%))
   }
-  html:where(:has(> head > style[data-hotz-glass-v1~="sidebar"]):not(:has([data-app-shell] > [data-wallpaper-art]))) [data-fl-controls]{
+  html:where(:has(> head > style[data-hotz-glass-v1~="sidebar"]):not(:has(> head > meta[name="hotz-glass-host"][content="0"])):not(:has([data-app-shell] > [data-wallpaper-art]))) [data-fl-controls]{
     background:
       linear-gradient(var(--hotz-glass-tint,transparent),var(--hotz-glass-tint,transparent)),
       color-mix(in oklab,var(--sidebar,var(--background)) 80%,transparent)
   }
-  html:where(:has(> head > style[data-hotz-glass-v1~="sidebar"]):not(:has([data-app-shell] > [data-wallpaper-art]))) #focus-layout :is(nav,section){
+  html:where(:has(> head > style[data-hotz-glass-v1~="sidebar"]):not(:has(> head > meta[name="hotz-glass-host"][content="0"])):not(:has([data-app-shell] > [data-wallpaper-art]))) #focus-layout :is(nav,section){
     backdrop-filter:blur(var(--hotz-blur,18px)) saturate(var(--hotz-saturation,125%));
     background:
       linear-gradient(var(--hotz-glass-tint,transparent),var(--hotz-glass-tint,transparent)),
@@ -271,7 +279,7 @@ body:has([data-fl-mode]){--fl-rail:58px}
       color-mix(in oklab,var(--sidebar,var(--background)) 78%,transparent);
     box-shadow:var(--hotz-rim,inset 0 0 0 1px color-mix(in oklab,var(--sidebar-foreground,var(--foreground)) 12%,transparent),inset 0 1px 0 color-mix(in srgb,#fff calc(var(--hotz-glint,1) * 14%),transparent),0 12px 32px rgb(0 0 0 / 20%))
   }
-  html:where(:has(> head > style[data-hotz-glass-v1~="sidebar"]):not(:has([data-app-shell] > [data-wallpaper-art]))) #focus-layout section{
+  html:where(:has(> head > style[data-hotz-glass-v1~="sidebar"]):not(:has(> head > meta[name="hotz-glass-host"][content="0"])):not(:has([data-app-shell] > [data-wallpaper-art]))) #focus-layout section{
     backdrop-filter:blur(var(--hotz-blur,20px)) saturate(var(--hotz-saturation,120%));
     background:
       linear-gradient(var(--hotz-glass-tint,transparent),var(--hotz-glass-tint,transparent)),
@@ -280,7 +288,7 @@ body:has([data-fl-mode]){--fl-rail:58px}
     box-shadow:var(--hotz-rim,inset 0 0 0 1px color-mix(in oklab,var(--sidebar-foreground,var(--foreground)) 12%,transparent),inset 0 1px 0 color-mix(in srgb,#fff calc(var(--hotz-glint,1) * 12%),transparent),0 16px 40px rgb(0 0 0 / 22%))
   }
   @media(min-width:768px){
-   html:where(:has(> head > style[data-hotz-glass-v1~="sidebar"])) [data-fl-mode] [data-sidebar=panel]{
+   html:where(:has(> head > style[data-hotz-glass-v1~="sidebar"]):not(:has(> head > meta[name="hotz-glass-host"][content="0"]))) [data-fl-mode] [data-sidebar=panel]{
      box-shadow:var(--hotz-rim,inset 0 0 0 1px color-mix(in oklab,var(--sidebar-foreground,var(--foreground)) 12%,transparent),inset 0 1px 0 color-mix(in srgb,#fff calc(var(--hotz-glint,1) * 14%),transparent),0 16px 40px rgb(0 0 0 / 24%))
    }
   }

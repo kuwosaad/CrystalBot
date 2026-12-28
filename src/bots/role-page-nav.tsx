@@ -1,3 +1,4 @@
+import { PEEK_PATH } from "./role-page-path";
 import { ROLE_CHAT_PATH } from "./role-chat";
 import { useBotProfiles } from "./bot-profile-app";
 import {
@@ -16,7 +17,7 @@ import type { Placement } from "../team/team-lineage";
  * Open chat return there.
  */
 
-export const PEEK_PATH = "agent";
+export { PEEK_PATH } from "./role-page-path";
 export const CHIEF_PAGE = "Chief";
 const FROM_KEY =
   "running-threads-plus:peek-from";

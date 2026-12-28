@@ -17,6 +17,7 @@ precision highp float;
 uniform sampler2D photo;
 uniform vec2 cover, light, origin;
 uniform vec4 shade;
+uniform bool clearGlass;
 uniform float photoHeight, stops[5];
 uniform vec4 box;
 uniform float radius, strength;
@@ -79,7 +80,7 @@ void main() {
   vec3 body = mix(rgb,shade.rgb/255.,dim((pos.y+origin.y)/photoHeight));
   float lum = dot(body,vec3(.2126,.7152,.0722));
   body = mix(vec3(lum),body,1. + .13*effects.z);
-  body += vec3(.059,.068,.076) * (.82 - .23*local.y/halfSize.y + .23*strength);
+  if(!clearGlass) body += vec3(.059,.068,.076) * (.82 - .23*local.y/halfSize.y + .23*strength);
   body = clamp(body + vec3(.94,.975,1.)*rim*effects.y,0.,1.);
   // Bound highlights without crushing dark detail. A fixed white mix keeps
   // different shadow values distinct under dark ink, even on a grey photo.
@@ -87,7 +88,7 @@ void main() {
   float gain = ${darkGlassRange} / (${darkGlassRange} + (1. - ${darkGlassRange}) * peak);
   vec3 readable = shade.a > .5 ? body * gain
                                 : mix(vec3(1.),body,${lightGlassRange});
-  body = mix(body,readable,smoothstep(1.,2.,d));
+  if(!clearGlass) body = mix(body,readable,smoothstep(1.,2.,d));
   colour = vec4(body,1.) * coverage;
 }`;
 
@@ -97,6 +98,7 @@ type LensFrame = {
   clip: DOMRect;
   photo: DOMRect;
   optics: number[];
+  clear?: boolean;
   boxes: Lens[];
   scale: number;
   angle: number;
@@ -132,6 +134,7 @@ function createRenderer(buffer: OffscreenCanvas) {
   const effectsLocation = uniform("effects");
   const screen = uniform("screen"), cover = uniform("cover"), light = uniform("light");
   const box = uniform("box"), radius = uniform("radius"), strength = uniform("strength");
+  const clearGlass = uniform("clearGlass");
   const origin = uniform("origin"), shade = uniform("shade"), stops = uniform("stops[0]"), photoHeight = uniform("photoHeight");
   const tex = gl.TEXTURE_2D;
   const clients = new Set<{ suspend: () => void; restore: () => void }>();
@@ -171,7 +174,7 @@ function createRenderer(buffer: OffscreenCanvas) {
           gl.deleteTexture(texture);
           if (!clients.size) buffer.width = buffer.height = 1;
         },
-        draw({ layer, clip, photo, optics, boxes, scale, angle, effects }: LensFrame) {
+        draw({ layer, clip, photo, optics, clear, boxes, scale, angle, effects }: LensFrame) {
           const width = Math.max(1, Math.floor(layer.width * scale));
           const height = Math.max(1, Math.floor(layer.height * scale));
           if (width !== buffer.width) buffer.width = width;
@@ -184,6 +187,7 @@ function createRenderer(buffer: OffscreenCanvas) {
           gl.uniform2f(cover, artWidth, image.naturalHeight * zoom);
           gl.uniform2f(origin, layer.left - photo.left + (artWidth - photo.width) / 2, layer.top - photo.top);
           gl.uniform1f(photoHeight, photo.height);
+          gl.uniform1i(clearGlass, clear ? 1 : 0);
           gl.uniform4fv(shade, optics.slice(0, 4));
           gl.uniform1fv(stops, optics.slice(4));
           gl.uniform3fv(effectsLocation, effects);

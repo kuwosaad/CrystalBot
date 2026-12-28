@@ -4,7 +4,7 @@ import { measureWallpaperPhoto } from "./wallpaper-photo";
 
 // The drawer translates the chat. Keep one stationary layer behind both siblings.
 // Different wallpapers in split view fall back to pane-local backgrounds.
-export function paintWallpaper(target: HTMLElement, photo: Wallpaper, surface: "settings" | "chat") {
+export function paintWallpaper(target: HTMLElement, photo: Wallpaper, surface: "settings" | "chat", tintStrength = 0) {
   const media = window.matchMedia?.("(prefers-reduced-transparency: reduce)");
   const forced = window.matchMedia?.("(forced-colors: active)");
   const supported = window.CSS?.supports?.("backdrop-filter", "blur(1px)") ?? false;
@@ -32,7 +32,7 @@ export function paintWallpaper(target: HTMLElement, photo: Wallpaper, surface: "
     const solid = media?.matches || forced?.matches || !supported;
     const colors = wallpaperPalette(photo.seed, {
       mode: theme.classList.contains("dark") ? "dark" : "light",
-      match: photo.matchColors, dim: photo.dim, reducedTransparency: solid, boxOpacity: photo.boxOpacity, photo: middle,
+      tintStrength, match: photo.matchColors, dim: photo.dim, reducedTransparency: solid, boxOpacity: photo.boxOpacity, photo: middle,
     });
     target.dataset.wallpaperInk = colors["--wallpaper-ink"];
     target.dataset.wallpaperBoxes = boxMode(photo.boxOpacity, solid);

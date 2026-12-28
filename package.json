@@ -1,6 +1,6 @@
 {
   "name": "bb-plugin-running-threads-plus",
-  "version": "0.6.5",
+  "version": "0.6.6",
   "license": "Apache-2.0",
   "type": "module",
   "keywords": [
@@ -36,8 +36,8 @@
     ],
     "screenshots": [
       "./screenshots/kyoto.jpg",
-      "./screenshots/threads.jpg",
-      "./screenshots/portraits.jpg"
+      "./screenshots/reading.jpg",
+      "./screenshots/window-guide.jpg"
     ]
   },
   "dependencies": {

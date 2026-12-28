@@ -25,6 +25,8 @@ import { registerBotMentions, type ForwardedAttachmentBlock } from "./src/bots/b
 import { MENTIONS_COMPANION, mentionsCompanionContract } from "./src/bots/mentions-companion";
 import { captureEnabled, confirmTitanOff } from "./src/memory/titan-capture";
 import { createTitanBotSwitch } from "./src/memory/titan-bot-switch";
+import { commonSettings } from "./src/settings/preferences";
+import { registerCrystalBotPreferences } from "./src/settings/preferences-server";
 import { companionsContract, GLASS_PLUGIN, installedPluginIds, pluginInstalled, TITAN_PLUGIN } from "./src/interface/companions";
 import { wallpaperContract } from "./src/appearance/wallpaper-contract";
 import { legacyGlassTint } from "./src/appearance/glass-tint";
@@ -267,34 +269,14 @@ export default function runningThreadsPlugin(bb: BbPluginApi, pluginOptions: Run
   const settings = bb.settings.define({
     liquidGlass: {
       type: "boolean",
-      label: "Liquid Glass",
-      description: "Show glass surfaces in the sidebar and chats. If the separate Liquid Glass plugin is installed, its settings apply instead.",
+      label: "Built-in Glass",
+      description: "Applies when CrystalBot supplies Glass. Open CrystalBot settings for companion Glass and individual effects.",
       default: true,
     },
-    animations: {
-      type: "boolean",
-      label: "Sidebar animations",
-      description: "Animate opening a bot's threads and status dots. Reduced-motion settings are always respected.",
-      default: true,
-    },
-    chatBubbles: {
-      type: "boolean",
-      label: "Chat bubbles",
-      description: "Show assistant replies in softly role-tinted chat bubbles matching each bot's colour.",
-      default: true,
-    },
-    largerText: {
-      type: "boolean",
-      label: "Larger text",
-      description: "Increase readable text across BB by one modest step (~1px) on desktop and phone.",
-      default: true,
-    },
-    autoCompactBotChats: {
-      type: "boolean",
-      label: "Automatically compact idle bot chats",
-      description: "Compact newer bot chats with pinned instructions when their context is large.",
-      default: false,
-    },
+    animations: { type: "boolean", ...commonSettings.animations, default: true },
+    chatBubbles: { type: "boolean", ...commonSettings.chatBubbles, default: true },
+    largerText: { type: "boolean", ...commonSettings.largerText, default: true },
+    autoCompactBotChats: { type: "boolean", ...commonSettings.autoCompactBotChats, default: false },
     titanPrivateRole: {
       type: "string",
       label: "Legacy private bot for Memory",
@@ -303,7 +285,7 @@ export default function runningThreadsPlugin(bb: BbPluginApi, pluginOptions: Run
     },
     simpleModeChief: {
       type: "string",
-      label: "CrystalBot Chief",
+      label: "Chief thread override",
       description: "Thread id of the parent thread to show as the chief. Leave empty to use the first parent thread.",
       default: "",
       experimental_schema: z.string().refine((value) => value.trim() === "" || threadIdPattern.test(value.trim()), "Use a thread id like thr_abc123, or leave it empty"),
@@ -378,6 +360,7 @@ export default function runningThreadsPlugin(bb: BbPluginApi, pluginOptions: Run
 
   // Move the legacy setting onto the bot's own switch at startup and whenever it is set.
   void titanSwitch.applyLegacyRole().catch((error) => bb.log.warn(`Could not migrate role privacy for Memory: ${String(error)}`));
+  registerCrystalBotPreferences(bb, (key, enabled) => settings.experimental_set({ [key]: enabled }));
   // The sidebar switch and the Settings page edit the same value.
   settings.onChange((next) => {
     bb.rpc.experimental_invalidate(["simple-mode"]);

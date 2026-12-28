@@ -249,7 +249,7 @@ export function BotHeaderPill({
   const look = identity.isChief ? chiefLook : identity;
   function avatar(size: number, inHeader: boolean) {
     if (trial && pearl) return <PearlChief size={size} mood={identity.dot.tone} />;
-    if (pearl && (!inHeader || (helpers && identity.dot.tone === "running"))) return <Pearl />;
+    if (pearl && !inHeader) return <Pearl />;
     if (!trial && custom && motion !== "full" && !custom.stillDataUrl) {
       const fallbackAvatar = <AgentAvatar name={identity.name} lead={identity.isChief} dot={identity.dot}
         color={identity.color} eyeColor={look.eyeColor} shape={look.shape} eyes={look.eyes} size={size}

@@ -3,6 +3,7 @@ export type WallpaperSeed = string;
 export type WallpaperPaletteOptions = {
   mode: "light" | "dark";
   match?: boolean;
+  tintStrength?: number;
   /** Percentage, 0–100. */
   dim?: number;
   reducedTransparency?: boolean;
@@ -117,6 +118,12 @@ function hslRgb(hue: number, saturation: number, lightness: number): [number, nu
 // Keep the CSS fallback and the optical renderer on the same bounds.
 export const darkGlassRange = 0.20;
 export const lightGlassRange = 0.27;
+// Protect the glyphs, not the entire photograph. A channel ceiling turns
+// bright colours into flat grey, even when the tint layer has zero alpha.
+export function inkShadow(lightInk: boolean) {
+  const edge = lightInk ? "black" : "white";
+  return `0 0 1px ${edge}, 0 0 2px ${edge}, 0 1px 3px ${edge}`;
+}
 
 /** Variables are deliberately limited to wallpaper surfaces; status/code colours stay owned by Classic. */
 export function wallpaperPalette(seed: WallpaperSeed | null | undefined, options: WallpaperPaletteOptions): Record<string, string> {
@@ -156,6 +163,7 @@ export function wallpaperPalette(seed: WallpaperSeed | null | undefined, options
   }
   const tone = mode === "clear" ? photoDark : dark;
   const solidAlpha = (dark ? 0.80 : 0.86) + busy / 100 * 0.02;
+  const clear = options.tintStrength === 0 && !options.reducedTransparency;
   const target = opacity * solidAlpha;
   // The slider sets the cover; it only rises above that when text would be hard to read.
   const alpha = options.reducedTransparency ? 1 : mode === "solid" ? solidAlpha : grounds ? coverFor(tone, target) : target;
@@ -187,10 +195,12 @@ export function wallpaperPalette(seed: WallpaperSeed | null | undefined, options
     // separate from the heavier covers needed on unprotected wallpaper.
     "--wallpaper-glass-base": color(saturation * 0.5, tone ? 8 : 97, guarded(target * 0.32, solidAlpha)),
     "--wallpaper-glass-user": color(saturation * 0.7, tone ? 15 : 93, guarded(target * 0.42, userSolid)),
-    "--wallpaper-glass-strong": color(saturation * 0.5, tone ? 9 : 97, guarded(0.16 + target * 0.32, strongSolid)),
+    "--wallpaper-glass-strong": color(saturation * 0.5, tone ? 9 : 97, guarded((clear ? 0 : 0.16) + target * 0.32, strongSolid)),
     "--wallpaper-glass-muted": color(textSaturation, tone ? 92 : 14),
     "--wallpaper-glass-accent": color(saturation, tone ? 94 : 11, 1, accentHue),
-    "--wallpaper-frost-filter": tone ? `brightness(${darkGlassRange})` : `invert(1) brightness(${lightGlassRange}) invert(1)`,
+    "--wallpaper-ink-shadow": clear ? inkShadow(tone) : "initial",
+    "--wallpaper-clear": clear ? "1" : "0",
+    "--wallpaper-frost-filter": clear ? "brightness(1)" : tone ? `brightness(${darkGlassRange})` : `invert(1) brightness(${lightGlassRange}) invert(1)`,
     "--wallpaper-optics": [...overlayColor, Number(tone), ...stops].join(" "),
     "--wallpaper-blur": options.reducedTransparency || alpha < 0.01 ? "0px" : mode === "clear" ? "12px" : `${Math.round(20 + busy / 10)}px`,
     // Lifts text that sits on the photo itself.

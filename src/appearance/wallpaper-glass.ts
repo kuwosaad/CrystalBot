@@ -50,7 +50,7 @@ export function watchWallpaperGlass(root: HTMLElement, source: string, moving = 
 }
 
 const isSettingsRoot = (root: HTMLElement) =>
-  root.matches("[data-agent-peek]") || Boolean(root.querySelector("[data-agent-peek]"));
+  root.matches("[data-agent-peek], [data-crystalbot-settings]") || Boolean(root.querySelector("[data-agent-peek], [data-crystalbot-settings]"));
 
 export function attachWallpaperGlass(root: HTMLElement, source: string, enabled?: Set<PhotoEffect>) {
   if (isSettingsRoot(root) && (!root.closest("[data-app-shell]") || (enabled && !enabled.has("sidebar")))) {
@@ -152,7 +152,8 @@ function observeSidebar(shell: Element, palette: HTMLElement, lens: ReturnType<t
     // Push the bright rim past a full-bleed sheet, leaving only its glass.
     const rect = new DOMRect(edge.x - bleed, edge.y - bleed, edge.width + bleed * 2, edge.height + bleed * 2);
     target.output.transferFromImageBitmap(lens.draw({ layer, clip: content.getBoundingClientRect(), photo,
-      optics, boxes: [{ rect, radius, opacity: 1, strength: 0 }], scale, effects, angle: 3.98 }));
+      optics, clear: palette.style.getPropertyValue("--wallpaper-clear") === "1",
+      boxes: [{ rect, radius, opacity: 1, strength: 0 }], scale, effects, angle: 3.98 }));
   }
   function paint() {
     frame = 0;
@@ -297,6 +298,7 @@ function observeGlass(root: HTMLElement, editor: boolean, lens: ReturnType<typeo
     const photo = !editor && shell?.hasAttribute("data-wallpaper-shared")
       ? new DOMRect(0, 0, innerWidth, innerHeight) : bounds;
     const optics = palette.style.getPropertyValue("--wallpaper-optics").trim().split(/\s+/).map(Number);
+    const clear = palette.style.getPropertyValue("--wallpaper-clear") === "1";
     const scale = lensResolution(bounds.width, bounds.height, devicePixelRatio, touch.matches, slow);
     const area = viewport?.getBoundingClientRect() ?? bounds;
     const footerHost = wallpaperFooterHost(form, viewport);
@@ -319,15 +321,15 @@ function observeGlass(root: HTMLElement, editor: boolean, lens: ReturnType<typeo
       const layer = footer.bounds();
       const rect = form.getBoundingClientRect();
       const key = [layer.x, layer.y, layer.width, layer.height, rect.x, rect.y, rect.width, rect.height,
-        photo.x, photo.y, photo.width, photo.height, scale, ...optics].join();
+        photo.x, photo.y, photo.width, photo.height, scale, clear, ...optics].join();
       if (key !== footerKey && layer.width && layer.height && rect.width && rect.height) {
         const radius = parseFloat(getComputedStyle(form).borderTopLeftRadius);
-        footer.output.transferFromImageBitmap(lens.draw({ layer, clip: layer, photo, optics,
+        footer.output.transferFromImageBitmap(lens.draw({ layer, clip: layer, photo, optics, clear,
           boxes: [{ rect, radius, opacity: 1, strength: 1 }], scale, effects, angle: 3.98 }));
         footerKey = key;
       }
     }
-    layer.output.transferFromImageBitmap(lens.draw({ layer: bounds, clip, photo, optics, boxes, scale, effects, angle }));
+    layer.output.transferFromImageBitmap(lens.draw({ layer: bounds, clip, photo, optics, clear, boxes, scale, effects, angle }));
     if (!root.hasAttribute("data-wallpaper-optical")) root.dataset.wallpaperOptical = "";
   }
 
