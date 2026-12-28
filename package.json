@@ -25,8 +25,8 @@
     "branding": {
       "icon": "./icon.svg"
     },
-    "server": "./dist/server.js",
-    "app": "./dist/app.js"
+    "server": "./server.ts",
+    "app": "./app.tsx"
   },
   "bbMarketplace": {
     "category": "thread-management",
@@ -49,6 +49,9 @@
   "files": [
     "dist",
     "icon.svg",
+    "screenshots/kyoto.jpg",
+    "screenshots/reading.jpg",
+    "screenshots/window-guide.jpg",
     "skills",
     "loop-recipes",
     "README.md",

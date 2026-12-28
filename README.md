@@ -34,7 +34,7 @@ The whole morning fits in one reply, from the first espresso to a long lunch wit
 
 Open **CrystalBot settings** from the bot sidebar. Scroll through General and Bots on one page or jump straight to either section. Under **General**, turn Glass on or off and choose where it appears. Under **Bots**, pick a bot and open **Wallpaper**. Try **Clear**, **Soft**, or **Rich**, adjust tint and opacity, then choose **Done**. With a photo, **Clear** sets both tint and opacity to 0%. Without a photo, the presets change only the tint.
 
-Bots keep their eyes open as their expressions change. On a bot’s profile, choose a shape, eye color, and expression in **Advanced**, or open **Change avatar** to upload an anime portrait of your own.
+Bots keep their eyes open while they work and doze off when idle. On a bot’s profile, choose a shape, eye color, and expression in **Advanced**, or open **Change avatar** to upload an anime portrait of your own.
 
 [![Change avatar with a collection of custom characters against an orange sunset](screenshots/portraits.jpg)](screenshots/portraits.jpg)
 

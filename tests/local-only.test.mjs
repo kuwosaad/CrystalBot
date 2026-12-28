@@ -2,14 +2,14 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, writeFileSync, rmSync } from 'node:fs';
+import { cpSync, symlinkSync, mkdirSync, mkdtempSync, writeFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-test('local plugin has no Cloud integration and uses built entries', () => {
+test('local plugin has no Cloud integration and uses source entries', () => {
   const manifest = JSON.parse(readFileSync('package.json'));
-  assert.equal(manifest.bb.server, './dist/server.js');
-  assert.equal(manifest.bb.app, './dist/app.js');
+  assert.equal(manifest.bb.server, './server.ts');
+  assert.equal(manifest.bb.app, './app.tsx');
   assert.equal(manifest.private, true);
   assert.equal(existsSync('src/cloud'), false);
   for (const file of ['server.ts', 'app.tsx']) assert.doesNotMatch(readFileSync(file, 'utf8'), /registerCloud|CloudSidebar|cloud\/cloud/);
@@ -56,4 +56,28 @@ test('prepack blocks gallery regressions before packaging', () => {
     writeFileSync(join(dir, heroes[2]), Buffer.alloc(2 ** 21 + 1));
     assert.match(run(heroes).stderr, /exceeds 2 MiB/);
   } finally { rmSync(dir, {recursive:true, force:true}); }
+});
+
+test('BB builds both entries from a source checkout without dist', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'crystalbot-source-'));
+  try {
+    for (const file of ['package.json', 'icon.svg', 'server.ts', 'app.tsx', 'src', 'plugins', 'tsconfig.json']) {
+      cpSync(file, join(dir, file), {recursive:true});
+    }
+    symlinkSync(join(process.cwd(), 'node_modules'), join(dir, 'node_modules'), 'junction');
+    assert.equal(existsSync(join(dir, 'dist')), false);
+    const result = spawnSync('bb', ['plugin', 'build', '.'], {cwd:dir, encoding:'utf8'});
+    assert.ifError(result.error);
+    assert.equal(result.status, 0, result.stderr || result.stdout);
+    for (const entry of ['server.js', 'app.js']) assert.ok(existsSync(join(dir, 'dist', entry)), entry);
+  } finally { rmSync(dir, {recursive:true, force:true}); }
+});
+
+test('npm pack dry run scans a real temporary archive and lists both sources', () => {
+  const result = spawnSync('npm', ['pack', '--dry-run', '--ignore-scripts=false', '--json'], {encoding:'utf8'});
+  assert.equal(result.status, 0, result.stderr);
+  const [{ files }] = JSON.parse(result.stdout);
+  for (const path of ['server.ts', 'app.tsx', ...heroes.map(hero => hero.slice(2))]) {
+    assert.ok(files.some(file => file.path === path), path);
+  }
 });
